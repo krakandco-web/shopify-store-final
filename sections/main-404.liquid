@@ -1,15 +1,38 @@
-{% assign clean_path = request.path | downcase %}
-{% if clean_path contains '/pages/our-story' %}
-  {% render 'our-story-content' %}
-{% elsif clean_path contains '/pages/help' %}
-  {% render 'help-content' %}
-{% else %}
+<div data-fallback-404>
   <section class="section shell narrow">
     <h1>Page not found</h1>
     <p>We could not find that snack or page.</p>
     <a class="button primary" href="{{ routes.root_url }}">Back Home</a>
   </section>
-{% endif %}
+</div>
+
+<div data-fallback-route="our-story" hidden>
+  {% render 'our-story-content' %}
+</div>
+
+<div data-fallback-route="help" hidden>
+  {% render 'help-content' %}
+</div>
+
+<script>
+  (function () {
+    var path = window.location.pathname.toLowerCase();
+    var target = null;
+    if (path.indexOf("/pages/our-story") !== -1) {
+      target = "our-story";
+      document.title = "Our Story | {{ shop.name | escape }}";
+    } else if (path.indexOf("/pages/help") !== -1) {
+      target = "help";
+      document.title = "Help | {{ shop.name | escape }}";
+    }
+    if (target) {
+      var notFound = document.querySelector("[data-fallback-404]");
+      var page = document.querySelector('[data-fallback-route="' + target + '"]');
+      if (notFound) notFound.hidden = true;
+      if (page) page.hidden = false;
+    }
+  })();
+</script>
 
 {% schema %}
 {

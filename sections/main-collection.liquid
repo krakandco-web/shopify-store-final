@@ -4,55 +4,60 @@
     <p>{{ collection.description }}</p>
   {% endif %}
   <div class="snack-grid">
-    {% for product in collection.products %}
-      <article class="snack-card">
-        <div class="product-card-media">
-          <a href="{{ product.url }}">
-            {% if product.featured_image %}
-              <img
-                src="{{ product.featured_image | image_url: width: 600 }}"
-                alt="{{ product.featured_image.alt | default: product.title | escape }}"
-                class="product-art"
-                width="600"
-                height="260"
-                loading="lazy"
-              >
-            {% else %}
-              <div class="product-art product-no-image"></div>
+    {% if collection.products.size > 0 %}
+      {% for product in collection.products %}
+        <article class="snack-card">
+          <div class="product-card-media">
+            <a href="{{ product.url }}">
+              {% if product.featured_image %}
+                <img
+                  src="{{ product.featured_image | image_url: width: 600 }}"
+                  alt="{{ product.featured_image.alt | default: product.title | escape }}"
+                  class="product-art"
+                  width="600"
+                  height="260"
+                  loading="lazy"
+                >
+              {% else %}
+                <div class="product-art product-no-image"></div>
+              {% endif %}
+            </a>
+            {% if forloop.first or product.tags contains 'bestseller' %}
+              <span class="badge">★ Bestseller</span>
             {% endif %}
-          </a>
-        </div>
-        <a href="{{ product.url }}">
-          <h3>{{ product.title }}</h3>
-        </a>
-        <div class="card-meta">
-          <span>
-            {{ product.price | money }}
-            {% if product.selected_or_first_available_variant.title != 'Default Title' %}
-              <small>· {{ product.selected_or_first_available_variant.title }}</small>
-            {% endif %}
-          </span>
-          <div
-            data-card-cart
-            data-variant-id="{{ product.selected_or_first_available_variant.id }}"
-            data-product-name="{{ product.title | escape }}"
-            data-available="{{ product.available }}"
-          >
-            <button
-              type="button"
-              class="add"
-              data-qty-delta="1"
-              aria-label="Add {{ product.title | escape }} to cart"
-              {% unless product.available %}disabled{% endunless %}
-            >
-              +
-            </button>
           </div>
-        </div>
-      </article>
+          <a href="{{ product.url }}">
+            <h3>{{ product.title }}</h3>
+          </a>
+          <div class="card-meta">
+            <span>
+              {{ product.price | money }}
+              {% if product.selected_or_first_available_variant.title != 'Default Title' %}
+                <small>· {{ product.selected_or_first_available_variant.title }}</small>
+              {% endif %}
+            </span>
+            <div
+              data-card-cart
+              data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+              data-product-name="{{ product.title | escape }}"
+              data-available="{{ product.available }}"
+            >
+              <button
+                type="button"
+                class="add"
+                data-qty-delta="1"
+                aria-label="Add {{ product.title | escape }} to cart"
+                {% unless product.available %}disabled{% endunless %}
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
     {% else %}
-      <p class="empty">No snacks match your search.</p>
-    {% endfor %}
+      {% render 'sample-products' %}
+    {% endif %}
   </div>
 </section>
 

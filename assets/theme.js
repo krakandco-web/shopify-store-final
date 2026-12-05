@@ -196,4 +196,53 @@
   if (document.querySelector("[data-card-cart]")) {
     refreshCart();
   }
+
+  // 4. Sample product preview steppers (shown only when Shopify has 0 products)
+  const sampleKey = "krak-shopify-sample-cart";
+  const readSampleCart = () => {
+    try {
+      return JSON.parse(localStorage.getItem(sampleKey) || "{}") || {};
+    } catch {
+      return {};
+    }
+  };
+  const renderSampleSteppers = () => {
+    const sampleCart = readSampleCart();
+    document.querySelectorAll("[data-sample-cart]").forEach((wrapper) => {
+      const slug = wrapper.getAttribute("data-sample-cart");
+      const name = wrapper.getAttribute("data-product-name") || "snack";
+      const qty = Math.max(0, Number(sampleCart[slug] || 0));
+      if (qty > 0) {
+        wrapper.innerHTML = `
+          <div class="card-stepper" role="group" aria-label="${name} quantity">
+            <button type="button" data-sample-delta="-1" aria-label="Remove one ${name}">−</button>
+            <span aria-live="polite">${qty}</span>
+            <button type="button" data-sample-delta="1" aria-label="Add one more ${name}">+</button>
+          </div>
+        `;
+      } else {
+        wrapper.innerHTML = `
+          <button type="button" class="add" data-sample-delta="1" aria-label="Add ${name} to cart">+</button>
+        `;
+      }
+    });
+  };
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-sample-cart] [data-sample-delta]");
+    if (!btn) return;
+    event.preventDefault();
+    const wrapper = btn.closest("[data-sample-cart]");
+    const slug = wrapper?.getAttribute("data-sample-cart");
+    const delta = Number(btn.getAttribute("data-sample-delta"));
+    if (!slug || !delta) return;
+    const cart = readSampleCart();
+    const next = Math.max(0, (cart[slug] || 0) + delta);
+    if (next > 0) cart[slug] = next;
+    else delete cart[slug];
+    localStorage.setItem(sampleKey, JSON.stringify(cart));
+    renderSampleSteppers();
+  });
+  if (document.querySelector("[data-sample-cart]")) {
+    renderSampleSteppers();
+  }
 })();
