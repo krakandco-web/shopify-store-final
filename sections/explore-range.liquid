@@ -1,0 +1,89 @@
+<section class="shell range-editorial" id="range">
+  <div class="section-heading">
+    <h2>{{ section.settings.heading }}</h2>
+    <p>{{ section.settings.subtitle }}</p>
+  </div>
+  <div class="range-tiles">
+    <a href="{{ routes.all_products_collection_url }}" aria-label="Shop crunchy snacks">
+      <span class="range-sparkles" aria-hidden="true"><i></i><i></i><i></i></span>
+      <img
+        src="{{ 'hero-crunchy.webp' | asset_url }}"
+        alt=""
+        width="1536"
+        height="1024"
+        class="range-art"
+        loading="lazy"
+      >
+      <div class="range-copy">
+        <h3>{{ section.settings.crunchy_title }}</h3>
+        <p>{{ section.settings.crunchy_description }}</p>
+        <span class="range-arrow" aria-hidden="true"><span>→</span></span>
+      </div>
+    </a>
+    <a href="{{ routes.all_products_collection_url }}" aria-label="Shop brownies and sweets">
+      <span class="range-sparkles" aria-hidden="true"><i></i><i></i><i></i></span>
+      <img
+        src="{{ 'hero-brownies.webp' | asset_url }}"
+        alt=""
+        width="1536"
+        height="1024"
+        class="range-art"
+        loading="lazy"
+      >
+      <div class="range-copy">
+        <h3>{{ section.settings.sweet_title }}</h3>
+        <p>{{ section.settings.sweet_description }}</p>
+        <span class="range-arrow" aria-hidden="true"><span>→</span></span>
+      </div>
+    </a>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Explore Our Range",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Explore Our Range"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Two worlds of snacking, crafted with the same love for flavour."
+    },
+    {
+      "type": "text",
+      "id": "crunchy_title",
+      "label": "Crunchy card title",
+      "default": "Crunchy"
+    },
+    {
+      "type": "text",
+      "id": "crunchy_description",
+      "label": "Crunchy card description",
+      "default": "Murukku, Nimki and other savoury favourites."
+    },
+    {
+      "type": "text",
+      "id": "sweet_title",
+      "label": "Brownies card title",
+      "default": "Brownies"
+    },
+    {
+      "type": "text",
+      "id": "sweet_description",
+      "label": "Brownies card description",
+      "default": "Rich, fudgy and irresistible."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Explore Our Range"
+    }
+  ]
+}
+{% endschema %}

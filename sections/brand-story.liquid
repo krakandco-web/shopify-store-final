@@ -1,0 +1,33 @@
+<section class="home-story">
+  <a href="/pages/our-story" aria-label="Our Story — {{ section.settings.heading }}">
+    <img
+      src="{{ 'official-logo.png' | asset_url }}"
+      alt=""
+      class="logo"
+      width="140"
+      height="42"
+      loading="lazy"
+    >
+    <h2>{{ section.settings.heading }}</h2>
+    <span class="story-spark" aria-hidden="true">✦</span>
+  </a>
+</section>
+
+{% schema %}
+{
+  "name": "Brand Story Banner",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "India’s snacks, in a new avatar."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Brand Story Banner"
+    }
+  ]
+}
+{% endschema %}

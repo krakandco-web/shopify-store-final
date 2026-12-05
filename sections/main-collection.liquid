@@ -1,0 +1,54 @@
+<section class="section shell">
+  <h1>{{ collection.title }}</h1>
+  {% if collection.description != blank %}
+    <p>{{ collection.description }}</p>
+  {% endif %}
+  <div class="snack-grid">
+    {% for product in collection.products %}
+      <article class="snack-card">
+        <div class="product-card-media">
+          <a href="{{ product.url }}">
+            {% if product.featured_image %}
+              <img
+                src="{{ product.featured_image | image_url: width: 600 }}"
+                alt="{{ product.featured_image.alt | default: product.title | escape }}"
+                class="product-art"
+                width="600"
+                height="260"
+                loading="lazy"
+              >
+            {% else %}
+              <div class="product-art product-no-image"></div>
+            {% endif %}
+          </a>
+        </div>
+        <a href="{{ product.url }}">
+          <h3>{{ product.title }}</h3>
+        </a>
+        <div class="card-meta">
+          <span>{{ product.price | money }}</span>
+          {% form 'product', product %}
+            <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+            <button
+              type="submit"
+              class="add"
+              aria-label="Add {{ product.title | escape }} to cart"
+              {% unless product.available %}disabled{% endunless %}
+            >
+              +
+            </button>
+          {% endform %}
+        </div>
+      </article>
+    {% else %}
+      <p class="empty">No snacks found in this collection.</p>
+    {% endfor %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Collection Grid",
+  "settings": []
+}
+{% endschema %}

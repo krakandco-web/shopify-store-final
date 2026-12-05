@@ -1,0 +1,83 @@
+<section class="hero">
+  <div class="shell hero-grid">
+    <div class="hero-copy">
+      <span class="hero-label">
+        <b aria-hidden="true">+</b> {{ section.settings.label }}
+      </span>
+      <h1 class="hero-heading">
+        {{ section.settings.heading_line_1 }}
+        <br>
+        <em>{{ section.settings.heading_line_2 }}</em>
+        <svg class="hero-sparks" viewBox="0 0 52 49" aria-hidden="true">
+          <path d="M9 12 3 0l10 8ZM27 10 28 0l5 9ZM41 18l11-8-6 12Z" />
+        </svg>
+      </h1>
+      <svg class="hero-underline" viewBox="0 0 340 28" aria-hidden="true">
+        <path
+          d="M1 27C75 10 167 2 236 2c13 0 15 4 6 9l-10 6c42-12 79-10 107 9-37-13-80-13-119-2-10 3-12-2-5-8l10-7C157 9 73 16 1 27Z"
+          fill="currentColor"
+          stroke="#fff5cf"
+          stroke-width="1.6"
+          style="paint-order: stroke fill;"
+        />
+      </svg>
+      <p>{{ section.settings.subtitle }}</p>
+      <div class="hero-actions">
+        <a class="button primary" href="{{ routes.all_products_collection_url }}">
+          Shop Now <span aria-hidden="true">→</span>
+        </a>
+        <a class="button secondary" href="/pages/our-story">Our Story</a>
+      </div>
+    </div>
+    <div class="hero-carousel">
+      <div class="hero-slides">
+        <div class="hero-slide is-active">
+          <img
+            src="{{ 'hero-peri-peri.webp' | asset_url }}"
+            alt="Peri Peri Murukku"
+            class="hero-art"
+            width="1536"
+            height="1024"
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Hero",
+  "settings": [
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Eyebrow label",
+      "default": "The New Indian"
+    },
+    {
+      "type": "text",
+      "id": "heading_line_1",
+      "label": "Heading line 1",
+      "default": "Snacking"
+    },
+    {
+      "type": "text",
+      "id": "heading_line_2",
+      "label": "Heading line 2",
+      "default": "Culture."
+    },
+    {
+      "type": "textarea",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Bold Indian flavours, classic favourites and indulgent bakes — crafted for today’s snack lovers."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Hero"
+    }
+  ]
+}
+{% endschema %}

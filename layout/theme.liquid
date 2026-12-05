@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>
+      {{ page_title }}{% unless page_title contains shop.name %} | {{ shop.name }}{% endunless %}
+    </title>
+    {% if page_description %}
+      <meta name="description" content="{{ page_description | escape }}">
+    {% endif %}
+    {{ content_for_header }}
+    {{ 'theme.css' | asset_url | stylesheet_tag }}
+    <style>
+      :root {
+        --storefront-fabric: #fde6d4 url("{{ 'storefront-fabric.webp' | asset_url }}") center / cover no-repeat;
+      }
+    </style>
+  </head>
+  <body>
+    {% section 'header' %}
+    <main id="MainContent" class="{% if template.name == 'index' %}home-main{% endif %}" role="main">
+      {{ content_for_layout }}
+    </main>
+    {% section 'footer' %}
+  </body>
+</html>

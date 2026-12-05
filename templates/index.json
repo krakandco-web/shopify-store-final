@@ -1,0 +1,26 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero"
+    },
+    "benefits": {
+      "type": "benefits"
+    },
+    "signature": {
+      "type": "signature-range"
+    },
+    "explore": {
+      "type": "explore-range"
+    },
+    "story": {
+      "type": "brand-story"
+    }
+  },
+  "order": [
+    "hero",
+    "benefits",
+    "signature",
+    "explore",
+    "story"
+  ]
+}

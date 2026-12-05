@@ -1,0 +1,49 @@
+<section class="section shell product-detail">
+  <div>
+    {% if product.featured_image %}
+      <img
+        src="{{ product.featured_image | image_url: width: 1000 }}"
+        alt="{{ product.featured_image.alt | default: product.title | escape }}"
+        class="product-art"
+        width="600"
+        height="480"
+      >
+    {% endif %}
+  </div>
+  <div>
+    <a href="{{ routes.all_products_collection_url }}">All Snacks</a>
+    <h1>{{ product.title }}</h1>
+    <p class="product-price">{{ product.selected_or_first_available_variant.price | money }}</p>
+    {% if product.description != blank %}
+      <div>{{ product.description }}</div>
+    {% endif %}
+    {% form 'product', product %}
+      {% if product.variants.size > 1 %}
+        <label for="variant-select">Pack Size</label>
+        <select id="variant-select" name="id">
+          {% for variant in product.variants %}
+            <option value="{{ variant.id }}" {% if variant == product.selected_or_first_available_variant %}selected{% endif %}>
+              {{ variant.title }} — {{ variant.price | money }}
+            </option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+      {% endif %}
+      <button
+        type="submit"
+        class="button primary"
+        {% unless product.available %}disabled{% endunless %}
+      >
+        {% if product.available %}Add to Cart{% else %}Sold Out{% endif %}
+      </button>
+    {% endform %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Product Detail",
+  "settings": []
+}
+{% endschema %}
