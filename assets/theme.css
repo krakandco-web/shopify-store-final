@@ -1581,7 +1581,9 @@ body::before {
   transform: none;
   color: #c54a0e;
 }
-.hero-sparks,
+.hero-sparks {
+  filter: none;
+}
 .hero-underline {
   filter:
     drop-shadow(0 0 1px #fff5cf)

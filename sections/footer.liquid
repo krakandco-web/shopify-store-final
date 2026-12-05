@@ -52,14 +52,10 @@
             required
           >
           <button class="primary" type="submit" aria-label="Subscribe to the newsletter">→</button>
-          {% if form.posted_successfully? %}
-            <p class="newsletter-status" role="status">Thanks for joining the Crunch Loop.</p>
-          {% elsif form.errors %}
-            <p class="newsletter-status" role="status">{{ form.errors | default_errors }}</p>
-          {% else %}
-            <p class="newsletter-status" role="status">Subscribe to receive {{ shop.name }} news by email.</p>
-          {% endif %}
         {% endform %}
+        <p class="newsletter-status" role="status">
+          Subscribe to receive {{ shop.name }} news by email.
+        </p>
       </div>
     </div>
   </div>
