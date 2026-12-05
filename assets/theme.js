@@ -197,8 +197,34 @@
     refreshCart();
   }
 
-  // 4. Sample product preview steppers (shown only when Shopify has 0 products)
+  // 4. Sample product preview steppers & preview cart (shown only when Shopify has 0 products)
   const sampleKey = "krak-shopify-sample-cart";
+  const sampleCatalogue = {
+    "original-murukku": {
+      name: "Original Murukku",
+      size: "200 g",
+      price: 249,
+      thumbType: "img",
+    },
+    "peri-peri-murukku": {
+      name: "Peri Peri Murukku",
+      size: "200 g",
+      price: 249,
+      pos: "36.54% 47.62%",
+    },
+    nimki: {
+      name: "Nimki",
+      size: "200 g",
+      price: 199,
+      pos: "63.56% 47.62%",
+    },
+    "chocolate-brownie": {
+      name: "Chocolate Brownie",
+      size: "4 pcs",
+      price: 299,
+      pos: "90.89% 47.62%",
+    },
+  };
   const readSampleCart = () => {
     try {
       return JSON.parse(localStorage.getItem(sampleKey) || "{}") || {};
@@ -206,9 +232,79 @@
       return {};
     }
   };
+  const renderSampleCartPage = (sampleCart) => {
+    const container = document.querySelector("[data-sample-cart-page]");
+    if (!container) return;
+    const murukkuImg = container.getAttribute("data-murukku-img") || "";
+    const refImg = container.getAttribute("data-ref-img") || "";
+    const shopUrl = container.getAttribute("data-shop-url") || "/collections/all";
+
+    const entries = Object.entries(sampleCart)
+      .filter(([slug, qty]) => sampleCatalogue[slug] && Number(qty) > 0)
+      .map(([slug, qty]) => ({ slug, qty: Number(qty), ...sampleCatalogue[slug] }));
+
+    if (!entries.length) {
+      container.innerHTML = `
+        <div class="empty">
+          <p>Your cart is empty.</p>
+          <a class="button primary" href="${shopUrl}">Shop Snacks</a>
+        </div>
+      `;
+      return;
+    }
+
+    let total = 0;
+    const itemsHtml = entries
+      .map((item) => {
+        const lineTotal = item.price * item.qty;
+        total += lineTotal;
+        const thumbHtml =
+          item.thumbType === "img"
+            ? `<img src="${murukkuImg}" alt="${item.name}" class="product-art" width="120" height="120">`
+            : `<div role="img" aria-label="${item.name}" class="artwork product-art" style="aspect-ratio: 2.3125; background-image: url('${refImg}'); background-size: 540.09% 1366.67%; background-position: ${item.pos};"></div>`;
+
+        return `
+          <li>
+            <a href="${shopUrl}" class="cart-thumb" aria-label="${item.name}">
+              ${thumbHtml}
+            </a>
+            <div class="cart-item-info">
+              <a href="${shopUrl}"><strong>${item.name}</strong></a>
+              <small>${item.size} · ₹${item.price}</small>
+            </div>
+            <div class="stepper" data-sample-cart="${item.slug}" data-product-name="${item.name}">
+              <button type="button" data-sample-delta="-1" aria-label="Decrease ${item.name} quantity">−</button>
+              <span>${item.qty}</span>
+              <button type="button" data-sample-delta="1" aria-label="Increase ${item.name} quantity">+</button>
+            </div>
+            <strong class="cart-line-total">₹${lineTotal}</strong>
+          </li>
+        `;
+      })
+      .join("");
+
+    container.innerHTML = `
+      <ul class="cart-items">${itemsHtml}</ul>
+      <p class="subtotal">
+        <strong>Subtotal</strong>
+        <strong>₹${total}</strong>
+      </p>
+      <p><small>Preview cart — add real products in Shopify Admin to enable live Shopify checkout.</small></p>
+      <a class="button primary" href="${shopUrl}">Continue Shopping</a>
+    `;
+  };
   const renderSampleSteppers = () => {
     const sampleCart = readSampleCart();
+    let totalCount = 0;
+    Object.entries(sampleCart).forEach(([slug, qty]) => {
+      if (sampleCatalogue[slug] && Number(qty) > 0) totalCount += Number(qty);
+    });
+    if (!document.querySelector("[data-card-cart]")) {
+      updateHeaderBadge(totalCount);
+    }
+
     document.querySelectorAll("[data-sample-cart]").forEach((wrapper) => {
+      if (wrapper.closest("[data-sample-cart-page]")) return;
       const slug = wrapper.getAttribute("data-sample-cart");
       const name = wrapper.getAttribute("data-product-name") || "snack";
       const qty = Math.max(0, Number(sampleCart[slug] || 0));
@@ -226,6 +322,7 @@
         `;
       }
     });
+    renderSampleCartPage(sampleCart);
   };
   document.addEventListener("click", (event) => {
     const btn = event.target.closest("[data-sample-cart] [data-sample-delta]");
@@ -242,7 +339,10 @@
     localStorage.setItem(sampleKey, JSON.stringify(cart));
     renderSampleSteppers();
   });
-  if (document.querySelector("[data-sample-cart]")) {
+  if (
+    document.querySelector("[data-sample-cart]") ||
+    document.querySelector("[data-sample-cart-page]")
+  ) {
     renderSampleSteppers();
   }
 })();

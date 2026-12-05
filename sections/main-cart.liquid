@@ -1,9 +1,16 @@
 <section class="section shell narrow">
   <h1>Your Cart</h1>
   {% if cart.item_count == 0 %}
-    <div class="empty">
-      <p>Your cart is empty.</p>
-      <a class="button primary" href="{{ routes.all_products_collection_url }}">Shop Snacks</a>
+    <div
+      data-sample-cart-page
+      data-murukku-img="{{ 'original-murukku.webp' | asset_url }}"
+      data-ref-img="{{ 'storefront-reference.jpg' | asset_url }}"
+      data-shop-url="{{ routes.all_products_collection_url }}"
+    >
+      <div class="empty">
+        <p>Your cart is empty.</p>
+        <a class="button primary" href="{{ routes.all_products_collection_url }}">Shop Snacks</a>
+      </div>
     </div>
   {% else %}
     <form action="{{ routes.cart_url }}" method="post">
