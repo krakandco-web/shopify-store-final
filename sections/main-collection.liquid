@@ -26,22 +26,32 @@
           <h3>{{ product.title }}</h3>
         </a>
         <div class="card-meta">
-          <span>{{ product.price | money }}</span>
-          {% form 'product', product %}
-            <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+          <span>
+            {{ product.price | money }}
+            {% if product.selected_or_first_available_variant.title != 'Default Title' %}
+              <small>· {{ product.selected_or_first_available_variant.title }}</small>
+            {% endif %}
+          </span>
+          <div
+            data-card-cart
+            data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+            data-product-name="{{ product.title | escape }}"
+            data-available="{{ product.available }}"
+          >
             <button
-              type="submit"
+              type="button"
               class="add"
+              data-qty-delta="1"
               aria-label="Add {{ product.title | escape }} to cart"
               {% unless product.available %}disabled{% endunless %}
             >
               +
             </button>
-          {% endform %}
+          </div>
         </div>
       </article>
     {% else %}
-      <p class="empty">No snacks found in this collection.</p>
+      <p class="empty">No snacks match your search.</p>
     {% endfor %}
   </div>
 </section>

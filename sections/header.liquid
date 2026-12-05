@@ -1,36 +1,42 @@
 <header class="site-header{% if template.name == 'index' %} home-header{% endif %}">
   <div class="shell nav">
     <a href="{{ routes.root_url }}" aria-label="{{ shop.name }} home" class="header-brand">
-      <img
-        src="{{ 'official-logo.png' | asset_url }}"
-        alt="{{ shop.name }}"
-        class="logo"
-        width="140"
-        height="42"
-      >
+      <span class="brand-logo">
+        <img
+          src="{{ 'official-logo.png' | asset_url }}"
+          alt=""
+          width="1600"
+          height="800"
+          loading="eager"
+        >
+      </span>
     </a>
     <nav aria-label="Main navigation">
       <a href="{{ routes.root_url }}" {% if template.name == 'index' %}aria-current="page"{% endif %}>Home</a>
       <a href="{{ routes.all_products_collection_url }}" {% if template.name == 'collection' %}aria-current="page"{% endif %}>Shop</a>
-      <a href="/pages/our-story">Our Story</a>
+      <a href="/pages/our-story" {% if page.handle == 'our-story' %}aria-current="page"{% endif %}>Our Story</a>
       <a href="{{ routes.root_url }}#range">Explore Range</a>
-      <a href="/pages/help">Help</a>
+      <a href="/pages/help" {% if page.handle == 'help' %}aria-current="page"{% endif %}>Help</a>
     </nav>
     <div class="nav-actions">
-      <a href="{{ routes.search_url }}" aria-label="Search" class="nav-icon">
+      <button
+        type="button"
+        aria-label="Search snacks"
+        aria-haspopup="dialog"
+        class="nav-icon"
+        data-search-open
+      >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-3.5-3.5" />
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m16 16 5 5" />
+        </svg>
+      </button>
+      <a href="{{ routes.account_url }}" aria-label="Account" class="nav-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 20c1.8-4 14.2-4 16 0" />
         </svg>
       </a>
-      {% if shop.customer_accounts_enabled %}
-        <a href="{{ routes.account_url }}" aria-label="Account" class="nav-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 20c1.8-4 14.2-4 16 0" />
-          </svg>
-        </a>
-      {% endif %}
       <a href="{{ routes.cart_url }}" class="cart-link nav-icon" aria-label="Cart {{ cart.item_count }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
           <path d="M4 6h16l-1.5 12h-13L4 6Z" />
@@ -41,6 +47,28 @@
     </div>
   </div>
 </header>
+
+<dialog class="storefront-search" aria-labelledby="storefront-search-title" data-search-dialog>
+  <div class="search-dialog-heading">
+    <h2 id="storefront-search-title">Search snacks</h2>
+    <button type="button" class="nav-icon" aria-label="Close search" data-search-close>×</button>
+  </div>
+  <form role="search" action="{{ routes.search_url }}" method="get">
+    <input type="hidden" name="type" value="product">
+    <label class="sr-only" for="storefront-search-field">Search products</label>
+    <input
+      id="storefront-search-field"
+      name="q"
+      type="search"
+      placeholder="Try murukku or brownie"
+      maxlength="120"
+      autocomplete="off"
+    >
+    <button class="button primary" type="submit" disabled>Search</button>
+  </form>
+  <ul class="search-suggestions" aria-label="Matching products" data-search-results></ul>
+  <p class="search-empty" role="status" data-search-empty hidden>No snacks match your search.</p>
+</dialog>
 
 {% schema %}
 {

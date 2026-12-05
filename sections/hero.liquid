@@ -29,19 +29,48 @@
         <a class="button secondary" href="/pages/our-story">Our Story</a>
       </div>
     </div>
-    <div class="hero-carousel">
+    <section aria-label="Featured snack images" class="hero-carousel" data-hero-carousel>
       <div class="hero-slides">
-        <div class="hero-slide is-active">
+        <div class="hero-slide" data-active="true" aria-hidden="false">
+          <div class="peri-peri-artwork">
+            <img
+              src="{{ 'hero-peri-peri.webp' | asset_url }}"
+              alt="Peri Peri Murukku pouch, floating murukku and a red chilli"
+              width="1536"
+              height="1024"
+            >
+            <span class="pouch-brand">
+              <span class="brand-logo">
+                <img src="{{ 'official-logo.png' | asset_url }}" alt="" width="1600" height="800" loading="eager">
+              </span>
+            </span>
+          </div>
+        </div>
+        <div class="hero-slide" data-active="false" aria-hidden="true">
           <img
-            src="{{ 'hero-peri-peri.webp' | asset_url }}"
-            alt="Peri Peri Murukku"
-            class="hero-art"
+            src="{{ 'hero-crunchy.webp' | asset_url }}"
+            alt="Golden murukku rings and triangular nimki"
             width="1536"
             height="1024"
+            class="hero-slide-snack"
+          >
+        </div>
+        <div class="hero-slide" data-active="false" aria-hidden="true">
+          <img
+            src="{{ 'hero-brownies.webp' | asset_url }}"
+            alt="A stack of chocolate brownies with a floating brownie bite"
+            width="1536"
+            height="1024"
+            class="hero-slide-snack"
           >
         </div>
       </div>
-    </div>
+      <div class="hero-slide-controls">
+        <button type="button" aria-label="Show Peri Peri Murukku" aria-pressed="true"></button>
+        <button type="button" aria-label="Show Crunchy snacks" aria-pressed="false"></button>
+        <button type="button" aria-label="Show Chocolate brownies" aria-pressed="false"></button>
+      </div>
+    </section>
   </div>
 </section>
 

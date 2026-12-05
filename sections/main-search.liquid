@@ -1,0 +1,59 @@
+<section class="section shell narrow">
+  <h1>Search snacks</h1>
+  <form role="search" action="{{ routes.search_url }}" method="get" class="shop-controls">
+    <input type="hidden" name="type" value="product">
+    <input
+      type="search"
+      name="q"
+      value="{{ search.terms | escape }}"
+      placeholder="Try murukku or brownie"
+      aria-label="Search products"
+    >
+    <button class="button primary" type="submit">Search</button>
+  </form>
+  {% if search.performed %}
+    <div class="snack-grid">
+      {% for item in search.results %}
+        {% if item.object_type == 'product' %}
+          <article class="snack-card">
+            <div class="product-card-media">
+              <a href="{{ item.url }}">
+                {% if item.featured_image %}
+                  <img
+                    src="{{ item.featured_image | image_url: width: 600 }}"
+                    alt="{{ item.featured_image.alt | default: item.title | escape }}"
+                    class="product-art"
+                    width="600"
+                    height="260"
+                    loading="lazy"
+                  >
+                {% endif %}
+              </a>
+            </div>
+            <a href="{{ item.url }}"><h3>{{ item.title }}</h3></a>
+            <div class="card-meta">
+              <span>{{ item.price | money }}</span>
+              <div
+                data-card-cart
+                data-variant-id="{{ item.selected_or_first_available_variant.id }}"
+                data-product-name="{{ item.title | escape }}"
+                data-available="{{ item.available }}"
+              >
+                <button type="button" class="add" data-qty-delta="1" aria-label="Add {{ item.title | escape }} to cart">+</button>
+              </div>
+            </div>
+          </article>
+        {% endif %}
+      {% else %}
+        <p class="empty">No snacks match your search.</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+{% schema %}
+{
+  "name": "Search Results",
+  "settings": []
+}
+{% endschema %}

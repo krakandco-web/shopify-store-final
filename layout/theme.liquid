@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ request.locale.iso_code }}">
+<html lang="en-IN">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -16,6 +16,7 @@
         --storefront-fabric: #fde6d4 url("{{ 'storefront-fabric.webp' | asset_url }}") center / cover no-repeat;
       }
     </style>
+    <script src="{{ 'theme.js' | asset_url }}" defer></script>
   </head>
   <body>
     {% section 'header' %}
@@ -23,5 +24,13 @@
       {{ content_for_layout }}
     </main>
     {% section 'footer' %}
+    <svg width="0" height="0" class="brand-filter" aria-hidden="true">
+      <filter id="brand-paper-key" color-interpolation-filters="sRGB">
+        <feColorMatrix
+          type="matrix"
+          values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -5 0 4.04"
+        />
+      </filter>
+    </svg>
   </body>
 </html>

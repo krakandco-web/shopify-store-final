@@ -1,40 +1,64 @@
-<footer class="footer">
+<footer>
+  <img
+    src="{{ 'storefront-landscape.webp' | asset_url }}"
+    alt=""
+    width="2145"
+    height="302"
+    class="storefront-landscape"
+    loading="lazy"
+  >
   <div class="footer-body">
     <div class="shell footer-grid">
       <div>
-        <img
-          src="{{ 'official-logo.png' | asset_url }}"
-          alt="{{ shop.name }}"
-          class="logo"
-          width="140"
-          height="42"
-        >
-        <p>{{ section.settings.tagline }}</p>
+        <a href="{{ routes.root_url }}" class="footer-brand" aria-label="{{ shop.name }} home, footer">
+          <span class="brand-logo">
+            <img src="{{ 'official-logo.png' | asset_url }}" alt="" width="1600" height="800" loading="lazy">
+          </span>
+        </a>
       </div>
-      <div>
-        <strong>Explore</strong>
-        <a href="{{ routes.root_url }}">Home</a>
-        <a href="{{ routes.all_products_collection_url }}">Shop</a>
-        <a href="/pages/our-story">Our Story</a>
-        <a href="/pages/help">Help</a>
-      </div>
-      <div>
-        <strong>Ranges</strong>
+      <nav aria-label="Footer home">
+        <h2>Home</h2>
+        <a href="{{ routes.root_url }}">Back to Home</a>
+      </nav>
+      <nav aria-label="Footer shop">
+        <h2>Shop</h2>
+        <a href="{{ routes.all_products_collection_url }}">All Snacks</a>
         <a href="{{ routes.all_products_collection_url }}?range=crunchy">Crunchy (Savoury)</a>
         <a href="{{ routes.all_products_collection_url }}?range=sweet">Brownies</a>
-      </div>
-      <div>
-        <strong>Stay in the Crunch Loop</strong>
-        {% form 'customer', class: 'newsletter' %}
+      </nav>
+      <nav aria-label="Footer story">
+        <h2>Our Story</h2>
+        <a href="/pages/our-story">Our Journey</a>
+        <a href="/pages/our-story#ingredients">Ingredients &amp; Quality</a>
+      </nav>
+      <nav aria-label="Footer help">
+        <h2>Help</h2>
+        <a href="/pages/help">FAQs</a>
+        <a href="/pages/help#shipping">Shipping &amp; Delivery</a>
+        <a href="/pages/help#returns">Returns &amp; Refunds</a>
+        <a href="/pages/help#contact">Contact Us</a>
+      </nav>
+      <div class="footer-newsletter">
+        <h2>Stay in the Crunch Loop</h2>
+        {% form 'customer' %}
           <input type="hidden" name="contact[tags]" value="newsletter">
+          <label class="sr-only" for="newsletter-email">Newsletter email</label>
           <input
-            type="email"
+            id="newsletter-email"
             name="contact[email]"
-            placeholder="Your email address"
+            type="email"
+            autocomplete="email"
+            placeholder="Enter your email"
             required
-            aria-label="Email address"
           >
-          <button type="submit" class="button primary">Join</button>
+          <button class="primary" type="submit" aria-label="Subscribe to the newsletter">→</button>
+          {% if form.posted_successfully? %}
+            <p class="newsletter-status" role="status">Thanks for joining the Crunch Loop.</p>
+          {% elsif form.errors %}
+            <p class="newsletter-status" role="status">{{ form.errors | default_errors }}</p>
+          {% else %}
+            <p class="newsletter-status" role="status">Subscribe to receive {{ shop.name }} news by email.</p>
+          {% endif %}
         {% endform %}
       </div>
     </div>
@@ -44,13 +68,6 @@
 {% schema %}
 {
   "name": "Footer",
-  "settings": [
-    {
-      "type": "text",
-      "id": "tagline",
-      "label": "Tagline",
-      "default": "Bold Indian flavours, classic favourites and indulgent bakes."
-    }
-  ]
+  "settings": []
 }
 {% endschema %}
