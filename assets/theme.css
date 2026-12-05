@@ -32,6 +32,9 @@ a {
   text-decoration: none;
 }
 button {
+  background: transparent;
+  border: 0;
+  padding: 0;
   cursor: pointer;
 }
 button:disabled {
@@ -1324,6 +1327,9 @@ select {
   place-items: center;
   width: 28px;
   height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   border-radius: 99px;
 }
 .hero-slide-controls button::after {
