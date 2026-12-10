@@ -14,6 +14,15 @@
   {% render 'help-content' %}
 </div>
 
+<div
+  data-fallback-route="sample-product"
+  data-murukku-img="{{ 'original-murukku.webp' | asset_url }}"
+  data-ref-img="{{ 'storefront-reference.jpg' | asset_url }}"
+  data-shop-url="{{ routes.all_products_collection_url }}"
+  data-cart-url="{{ routes.cart_url }}"
+  hidden
+></div>
+
 <script>
   (function () {
     var path = window.location.pathname.toLowerCase();
@@ -24,6 +33,17 @@
     } else if (path.indexOf("/pages/help") !== -1) {
       target = "help";
       document.title = "Help | {{ shop.name | escape }}";
+    } else if (path.indexOf("/products/") !== -1) {
+      var slug = path.split("/products/")[1].split("/")[0].split("?")[0];
+      var samples = {
+        "original-murukku": true,
+        "peri-peri-murukku": true,
+        "nimki": true,
+        "chocolate-brownie": true
+      };
+      if (samples[slug]) {
+        target = "sample-product";
+      }
     }
     if (target) {
       var notFound = document.querySelector("[data-fallback-404]");

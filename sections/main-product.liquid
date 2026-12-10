@@ -1,42 +1,85 @@
-<section class="section shell product-detail">
-  <div>
-    {% if product.featured_image %}
-      <img
-        src="{{ product.featured_image | image_url: width: 1000 }}"
-        alt="{{ product.featured_image.alt | default: product.title | escape }}"
-        class="product-art"
-        width="600"
-        height="480"
-      >
+{% assign current_variant = product.selected_or_first_available_variant %}
+<section class="section shell product-detail" data-product-page>
+  <div class="product-detail-gallery">
+    <div class="product-detail-stage">
+      {% if product.featured_image %}
+        <img
+          src="{{ product.featured_image | image_url: width: 1200 }}"
+          alt="{{ product.featured_image.alt | default: product.title | escape }}"
+          class="product-art"
+          width="600"
+          height="480"
+          data-product-stage-img
+        >
+      {% else %}
+        <div class="product-art product-no-image"></div>
+      {% endif %}
+    </div>
+    {% if product.images.size > 1 %}
+      <div class="product-detail-thumbs" role="group" aria-label="Product images">
+        {% for image in product.images %}
+          <button
+            type="button"
+            data-product-thumb
+            data-src="{{ image | image_url: width: 1200 }}"
+            data-alt="{{ image.alt | default: product.title | escape }}"
+            aria-label="View {{ product.title | escape }} image {{ forloop.index }}"
+            aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
+          >
+            <img src="{{ image | image_url: width: 200 }}" alt="" width="68" height="52" loading="lazy">
+          </button>
+        {% endfor %}
+      </div>
     {% endif %}
   </div>
   <div>
     <a href="{{ routes.all_products_collection_url }}">All Snacks</a>
     <h1>{{ product.title }}</h1>
-    <p class="product-price">{{ product.selected_or_first_available_variant.price | money }}</p>
     {% if product.description != blank %}
       <div>{{ product.description }}</div>
     {% endif %}
-    {% form 'product', product %}
-      {% if product.variants.size > 1 %}
-        <label for="variant-select">Pack Size</label>
-        <select id="variant-select" name="id">
-          {% for variant in product.variants %}
-            <option value="{{ variant.id }}" {% if variant == product.selected_or_first_available_variant %}selected{% endif %}>
-              {{ variant.title }} — {{ variant.price | money }}
-            </option>
-          {% endfor %}
-        </select>
-      {% else %}
-        <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+    <p class="product-price" data-product-price>
+      {{ current_variant.price | money }}
+      {% if current_variant.title != 'Default Title' %}
+        <small>· {{ current_variant.title }}</small>
       {% endif %}
+    </p>
+    {% form 'product', product, data-product-form: '' %}
+      {% if product.variants.size > 1 %}
+        <label class="quantity-label">
+          Pack size
+          <select name="id" data-product-variant>
+            {% for variant in product.variants %}
+              <option
+                value="{{ variant.id }}"
+                data-price="{{ variant.price | money }}"
+                data-size="{{ variant.title | escape }}"
+                data-available="{{ variant.available }}"
+                {% if variant == current_variant %}selected{% endif %}
+              >
+                {{ variant.title }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+      {% else %}
+        <input type="hidden" name="id" value="{{ current_variant.id }}" data-product-variant>
+      {% endif %}
+      <label class="quantity-label">
+        Quantity
+        <input type="number" name="quantity" min="1" max="99" value="1" data-product-qty>
+      </label>
       <button
         type="submit"
         class="button primary"
-        {% unless product.available %}disabled{% endunless %}
+        data-product-submit
+        {% unless current_variant.available %}disabled{% endunless %}
       >
-        {% if product.available %}Add to Cart{% else %}Sold Out{% endif %}
+        {% if current_variant.available %}Add to Cart{% else %}Sold Out{% endif %}
       </button>
+      <p data-product-status hidden>
+        <span data-product-status-text></span> · <a href="{{ routes.cart_url }}">View cart</a>
+      </p>
     {% endform %}
   </div>
 </section>

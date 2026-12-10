@@ -204,24 +204,28 @@
       name: "Original Murukku",
       size: "200 g",
       price: 249,
+      description: "Golden, crisp spirals inspired by a South Indian favourite.",
       thumbType: "img",
     },
     "peri-peri-murukku": {
       name: "Peri Peri Murukku",
       size: "200 g",
       price: 249,
+      description: "A fiery peri peri twist on a crisp South Indian classic.",
       pos: "36.54% 47.62%",
     },
     nimki: {
       name: "Nimki",
       size: "200 g",
       price: 199,
+      description: "Crisp, savoury triangles inspired by North Indian teatime.",
       pos: "63.56% 47.62%",
     },
     "chocolate-brownie": {
       name: "Chocolate Brownie",
       size: "4 pcs",
       price: 299,
+      description: "Rich chocolate brownies with a fudgy centre.",
       pos: "90.89% 47.62%",
     },
   };
@@ -344,5 +348,184 @@
     document.querySelector("[data-sample-cart-page]")
   ) {
     renderSampleSteppers();
+  }
+
+  // 5. Shop Page Collection Filters & Live Search (without Sort by)
+  const shopBrowse = document.querySelector("[data-shop-browse]");
+  if (shopBrowse) {
+    const filterButtons = Array.from(shopBrowse.querySelectorAll("[data-shop-filter]"));
+    const searchInput = shopBrowse.querySelector("[data-shop-search]");
+    const cards = Array.from(shopBrowse.querySelectorAll("[data-shop-card]"));
+    const emptyMsg = shopBrowse.querySelector("[data-shop-empty]");
+    const params = new URLSearchParams(window.location.search);
+
+    let activeFilter = "all";
+    const rangeParam = (params.get("range") || "").toLowerCase();
+    if (rangeParam === "sweet") activeFilter = "brownies & sweets";
+    else if (rangeParam === "crunchy") activeFilter = "crunchy";
+    if (params.get("q") && searchInput) {
+      searchInput.value = params.get("q");
+    }
+
+    const applyShopFilter = () => {
+      const term = (searchInput?.value || "").trim().toLowerCase();
+      let visibleCount = 0;
+      cards.forEach((card) => {
+        const cats = (card.getAttribute("data-collection") || "").toLowerCase();
+        const title = (card.getAttribute("data-title") || "").toLowerCase();
+        const matchCat =
+          activeFilter === "all" ||
+          cats.includes(activeFilter) ||
+          (activeFilter === "crunchy" &&
+            (cats.includes("south indian") || cats.includes("north indian")));
+        const matchQuery = !term || title.includes(term);
+        const show = matchCat && matchQuery;
+        card.hidden = !show;
+        if (show) visibleCount += 1;
+      });
+      if (emptyMsg) emptyMsg.hidden = visibleCount > 0;
+      filterButtons.forEach((btn) => {
+        const key = btn.getAttribute("data-shop-filter");
+        btn.setAttribute("aria-pressed", key === activeFilter ? "true" : "false");
+      });
+    };
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.getAttribute("data-shop-filter") || "all";
+        applyShopFilter();
+      });
+    });
+    searchInput?.addEventListener("input", applyShopFilter);
+    applyShopFilter();
+  }
+
+  // 6. Native Shopify Product Detail Page (gallery, variants, quantity, AJAX add)
+  const productPage = document.querySelector("[data-product-page]");
+  if (productPage) {
+    const stageImg = productPage.querySelector("[data-product-stage-img]");
+    const thumbs = Array.from(productPage.querySelectorAll("[data-product-thumb]"));
+    thumbs.forEach((thumb) => {
+      thumb.addEventListener("click", () => {
+        const src = thumb.getAttribute("data-src");
+        const alt = thumb.getAttribute("data-alt") || "";
+        if (stageImg && src) {
+          stageImg.src = src;
+          stageImg.alt = alt;
+        }
+        thumbs.forEach((t) =>
+          t.setAttribute("aria-pressed", t === thumb ? "true" : "false"),
+        );
+      });
+    });
+
+    const variantSelect = productPage.querySelector("select[data-product-variant]");
+    const priceEl = productPage.querySelector("[data-product-price]");
+    const submitBtn = productPage.querySelector("[data-product-submit]");
+    variantSelect?.addEventListener("change", () => {
+      const opt = variantSelect.selectedOptions[0];
+      if (!opt) return;
+      const price = opt.getAttribute("data-price") || "";
+      const size = opt.getAttribute("data-size") || "";
+      const available = opt.getAttribute("data-available") !== "false";
+      if (priceEl) {
+        priceEl.innerHTML =
+          size && size !== "Default Title"
+            ? `${price} <small>· ${size}</small>`
+            : price;
+      }
+      if (submitBtn) {
+        submitBtn.disabled = !available;
+        submitBtn.textContent = available ? "Add to Cart" : "Sold Out";
+      }
+    });
+
+    const productForm = productPage.querySelector("[data-product-form]");
+    productForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const idEl = productPage.querySelector("[data-product-variant]");
+      const qtyEl = productPage.querySelector("[data-product-qty]");
+      const statusEl = productPage.querySelector("[data-product-status]");
+      const statusText = productPage.querySelector("[data-product-status-text]");
+      const variantId = Number(idEl?.value);
+      const quantity = Math.max(1, Math.min(99, Number(qtyEl?.value || 1)));
+      if (!variantId) return;
+
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const res = await fetch("/cart/add.js", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: variantId, quantity }),
+        });
+        if (res.ok) {
+          await refreshCart();
+          if (statusText) statusText.textContent = `Added ${quantity} to your cart`;
+          if (statusEl) statusEl.hidden = false;
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+
+  // 7. Sample Product Detail Fallback Page (when product is not yet in Shopify Admin)
+  const sampleDetailHost = document.querySelector('[data-fallback-route="sample-product"]');
+  if (sampleDetailHost && !sampleDetailHost.hidden) {
+    const slug = window.location.pathname
+      .toLowerCase()
+      .split("/products/")[1]
+      ?.split("/")[0]
+      ?.split("?")[0];
+    const item = slug ? sampleCatalogue[slug] : null;
+    if (item) {
+      document.title = `${item.name} | KRAK&CO.`;
+      const murukkuImg = sampleDetailHost.getAttribute("data-murukku-img") || "";
+      const refImg = sampleDetailHost.getAttribute("data-ref-img") || "";
+      const shopUrl = sampleDetailHost.getAttribute("data-shop-url") || "/collections/all";
+      const cartUrl = sampleDetailHost.getAttribute("data-cart-url") || "/cart";
+
+      const mediaHtml =
+        item.thumbType === "img"
+          ? `<img src="${murukkuImg}" alt="${item.name}" class="product-art original-murukku-art" width="1200" height="614">`
+          : `<div role="img" aria-label="${item.name}" class="artwork product-art" style="aspect-ratio: 2.3125; background-image: url('${refImg}'); background-size: 540.09% 1366.67%; background-position: ${item.pos};"></div>`;
+
+      sampleDetailHost.innerHTML = `
+        <section class="section shell product-detail">
+          <div class="product-detail-gallery">
+            <div class="product-detail-stage">${mediaHtml}</div>
+          </div>
+          <div>
+            <a href="${shopUrl}">All Snacks</a>
+            <h1>${item.name}</h1>
+            <p>${item.description}</p>
+            <p class="product-price">₹${item.price} <small>· ${item.size}</small></p>
+            <label class="quantity-label">
+              Quantity
+              <input type="number" min="1" max="99" value="1" data-sample-detail-qty>
+            </label>
+            <button type="button" class="button primary" data-sample-detail-add>Add to Cart</button>
+            <p data-sample-detail-status hidden>
+              <span data-sample-detail-status-text></span> · <a href="${cartUrl}">View cart</a>
+            </p>
+          </div>
+        </section>
+      `;
+
+      const addBtn = sampleDetailHost.querySelector("[data-sample-detail-add]");
+      const qtyInput = sampleDetailHost.querySelector("[data-sample-detail-qty]");
+      const statusEl = sampleDetailHost.querySelector("[data-sample-detail-status]");
+      const statusText = sampleDetailHost.querySelector("[data-sample-detail-status-text]");
+      addBtn?.addEventListener("click", () => {
+        const qty = Math.max(1, Math.min(99, Math.trunc(Number(qtyInput?.value || 1))));
+        const cart = readSampleCart();
+        const next = (cart[slug] || 0) + qty;
+        cart[slug] = next;
+        localStorage.setItem(sampleKey, JSON.stringify(cart));
+        renderSampleSteppers();
+        if (statusText) statusText.textContent = `${item.name}: ${next} in your cart`;
+        if (statusEl) statusEl.hidden = false;
+      });
+    }
   }
 })();

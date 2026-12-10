@@ -1,12 +1,33 @@
-<section class="section shell">
-  <h1>{{ collection.title }}</h1>
-  {% if collection.description != blank %}
-    <p>{{ collection.description }}</p>
-  {% endif %}
-  <div class="snack-grid">
+<section class="section shell" data-shop-browse>
+  <h1>Our Snack Range</h1>
+  <div class="filters" role="group" aria-label="Filter by collection">
+    <button type="button" data-shop-filter="all" aria-pressed="true">All Products</button>
+    <button type="button" data-shop-filter="south indian" aria-pressed="false">South Indian</button>
+    <button type="button" data-shop-filter="north indian" aria-pressed="false">North Indian</button>
+    <button type="button" data-shop-filter="brownies & sweets" aria-pressed="false">Brownies &amp; Sweets</button>
+  </div>
+  <div class="shop-controls">
+    <label>
+      Search snacks
+      <input
+        type="search"
+        placeholder="Try murukku"
+        data-shop-search
+        maxlength="120"
+        autocomplete="off"
+      >
+    </label>
+  </div>
+  <div class="snack-grid" data-shop-grid>
     {% if collection.products.size > 0 %}
       {% for product in collection.products %}
-        <article class="snack-card">
+        {% capture product_cats %}{{ product.type | downcase }} {{ product.tags | join: ' ' | downcase }} {% for col in product.collections %}{{ col.title | downcase }} {% endfor %}{% endcapture %}
+        <article
+          class="snack-card"
+          data-shop-card
+          data-collection="{{ product_cats | strip | escape }}"
+          data-title="{{ product.title | downcase | escape }} {{ product.description | strip_html | downcase | escape }}"
+        >
           <div class="product-card-media">
             <a href="{{ product.url }}">
               {% if product.featured_image %}
@@ -59,6 +80,7 @@
       {% render 'sample-products' %}
     {% endif %}
   </div>
+  <p class="empty" data-shop-empty hidden>No snacks match your search.</p>
 </section>
 
 {% schema %}
