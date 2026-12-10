@@ -6,6 +6,7 @@
       data-murukku-img="{{ 'original-murukku.webp' | asset_url }}"
       data-ref-img="{{ 'storefront-reference.jpg' | asset_url }}"
       data-shop-url="{{ routes.all_products_collection_url }}"
+      data-checkout-url="/checkout"
     >
       <div class="empty">
         <p>Your cart is empty.</p>
@@ -13,7 +14,7 @@
       </div>
     </div>
   {% else %}
-    <form action="{{ routes.cart_url }}" method="post">
+    <form action="{{ routes.cart_url }}" method="post" id="shopify-cart-form">
       <ul class="cart-items">
         {% for item in cart.items %}
           <li>
@@ -30,7 +31,10 @@
             </a>
             <div class="cart-item-info">
               <a href="{{ item.url }}"><strong>{{ item.product.title }}</strong></a>
-              <small>{{ item.variant.title }} · {{ item.final_price | money }}</small>
+              <small>
+                {% if item.variant.title != 'Default Title' %}{{ item.variant.title }} · {% endif %}
+                {{ item.final_price | money }}
+              </small>
             </div>
             <div class="stepper">
               <a href="{{ routes.cart_change_url }}?line={{ forloop.index }}&quantity={{ item.quantity | minus: 1 }}" aria-label="Decrease quantity">−</a>
@@ -41,11 +45,48 @@
           </li>
         {% endfor %}
       </ul>
-      <p class="subtotal">
-        <strong>Subtotal</strong>
-        <strong>{{ cart.total_price | money }}</strong>
-      </p>
-      <button type="submit" name="checkout" class="button primary">Proceed to Checkout</button>
+
+      <div class="cart-note-box">
+        <label for="CartNote">Order note / delivery instructions</label>
+        <textarea id="CartNote" name="note" rows="2" placeholder="Add delivery instructions or a gift note...">{{ cart.note }}</textarea>
+      </div>
+
+      <div class="shipping-estimator" data-shipping-estimator data-cart-total="{{ cart.total_price }}">
+        <strong>Estimate Shipping Charges</strong>
+        <div class="shipping-estimator-fields">
+          <input type="text" data-ship-country value="India" placeholder="Country" aria-label="Country">
+          <input type="text" data-ship-province placeholder="State (e.g. Tamil Nadu)" aria-label="State">
+          <input type="text" data-ship-zip placeholder="PIN / Postal code" aria-label="PIN code">
+          <button type="button" class="button secondary" data-ship-calc>Calculate</button>
+        </div>
+        <p class="shipping-estimator-result" data-ship-result hidden></p>
+      </div>
+
+      <div class="cart-summary-card">
+        <div class="cart-summary-row">
+          <span>Subtotal</span>
+          <strong>{{ cart.items_subtotal_price | money }}</strong>
+        </div>
+        {% if cart.total_discount > 0 %}
+          <div class="cart-summary-row">
+            <span>Discount</span>
+            <strong>−{{ cart.total_discount | money }}</strong>
+          </div>
+        {% endif %}
+        <div class="cart-summary-row">
+          <span>Shipping</span>
+          <strong data-summary-shipping>Calculated at checkout</strong>
+        </div>
+        <div class="cart-summary-row cart-total-row">
+          <strong>Total</strong>
+          <strong data-summary-total>{{ cart.total_price | money }}</strong>
+        </div>
+      </div>
+
+      <div class="cart-actions">
+        <button type="submit" name="checkout" class="button primary">Proceed to Checkout</button>
+        <a class="button secondary" href="{{ routes.all_products_collection_url }}">Continue Shopping</a>
+      </div>
     </form>
   {% endif %}
 </section>

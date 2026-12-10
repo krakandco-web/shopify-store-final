@@ -289,12 +289,25 @@
 
     container.innerHTML = `
       <ul class="cart-items">${itemsHtml}</ul>
-      <p class="subtotal">
-        <strong>Subtotal</strong>
-        <strong>₹${total}</strong>
-      </p>
-      <p><small>Preview cart — add real products in Shopify Admin to enable live Shopify checkout.</small></p>
-      <a class="button primary" href="${shopUrl}">Continue Shopping</a>
+      <div class="cart-summary-card">
+        <div class="cart-summary-row">
+          <span>Subtotal</span>
+          <strong>₹${total}</strong>
+        </div>
+        <div class="cart-summary-row">
+          <span>Shipping &amp; Taxes</span>
+          <strong>Calculated at Shopify checkout</strong>
+        </div>
+        <div class="cart-summary-row cart-total-row">
+          <strong>Total</strong>
+          <strong>₹${total}</strong>
+        </div>
+      </div>
+      <p><small>Add real products in Shopify Admin to enable live Shopify shipping rates &amp; payment checkout.</small></p>
+      <div class="cart-actions">
+        <a class="button primary" href="${container.getAttribute("data-checkout-url") || "/checkout"}">Proceed to Checkout</a>
+        <a class="button secondary" href="${shopUrl}">Continue Shopping</a>
+      </div>
     `;
   };
   const renderSampleSteppers = () => {
@@ -653,5 +666,71 @@
       addBtn?.addEventListener("click", () => updateSampleDetailQty(1));
       renderSampleDetailControl();
     }
+  }
+  // 8. Shopify Live Shipping Rate Estimator on /cart
+  const shipBox = document.querySelector("[data-shipping-estimator]");
+  if (shipBox) {
+    const calcBtn = shipBox.querySelector("[data-ship-calc]");
+    const countryInput = shipBox.querySelector("[data-ship-country]");
+    const provinceInput = shipBox.querySelector("[data-ship-province]");
+    const zipInput = shipBox.querySelector("[data-ship-zip]");
+    const resultEl = shipBox.querySelector("[data-ship-result]");
+    const summaryShip = document.querySelector("[data-summary-shipping]");
+    const summaryTotal = document.querySelector("[data-summary-total]");
+    const basePaise = Number(shipBox.getAttribute("data-cart-total") || 0);
+
+    calcBtn?.addEventListener("click", async () => {
+      const country = (countryInput?.value || "India").trim();
+      const province = (provinceInput?.value || "").trim();
+      const zip = (zipInput?.value || "").trim();
+      if (!zip) {
+        if (resultEl) {
+          resultEl.textContent = "Please enter a PIN / postal code.";
+          resultEl.hidden = false;
+        }
+        return;
+      }
+      calcBtn.disabled = true;
+      try {
+        const params = new URLSearchParams({
+          "shipping_address[country]": country,
+          "shipping_address[province]": province,
+          "shipping_address[zip]": zip,
+        });
+        const res = await fetch(`/cart/shipping_rates.json?${params}`);
+        const data = await res.json();
+        const rates = data?.shipping_rates || [];
+        if (!res.ok || !rates.length) {
+          if (resultEl) {
+            resultEl.textContent =
+              "No shipping rates found for that address. Final rates will be calculated at checkout.";
+            resultEl.hidden = false;
+          }
+          return;
+        }
+        const first = rates[0];
+        const ratePaise = Math.round(Number(first.price) * 100);
+        if (resultEl) {
+          resultEl.textContent = rates
+            .map((r) => `${r.name}: ₹${r.price}`)
+            .join(" · ");
+          resultEl.hidden = false;
+        }
+        if (summaryShip) summaryShip.textContent = `${first.name} (₹${first.price})`;
+        if (summaryTotal) {
+          const totalInr = ((basePaise + ratePaise) / 100).toFixed(
+            (basePaise + ratePaise) % 100 === 0 ? 0 : 2,
+          );
+          summaryTotal.textContent = `₹${totalInr}`;
+        }
+      } catch {
+        if (resultEl) {
+          resultEl.textContent = "Could not estimate shipping right now.";
+          resultEl.hidden = false;
+        }
+      } finally {
+        calcBtn.disabled = false;
+      }
+    });
   }
 })();

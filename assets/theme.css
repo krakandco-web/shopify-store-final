@@ -522,6 +522,76 @@ details p {
   margin: 1rem 0 1.25rem;
   font-size: 1.12rem;
 }
+.cart-note-box,
+.shipping-estimator,
+.cart-summary-card {
+  background: rgba(255, 249, 240, 0.92);
+  border: 1px solid #f0cfb0;
+  border-radius: 1.1rem;
+  padding: 1rem 1.2rem;
+  margin-top: 1rem;
+}
+.cart-note-box label,
+.shipping-estimator strong {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--brown);
+}
+.cart-note-box textarea {
+  width: 100%;
+  border: 1px solid #e7be98;
+  border-radius: 0.75rem;
+  background: #fffaf3;
+  color: var(--brown);
+  padding: 0.55rem 0.75rem;
+  font: inherit;
+  resize: vertical;
+}
+.shipping-estimator-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.shipping-estimator-fields input {
+  flex: 1 1 130px;
+  min-width: 0;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #e7be98;
+  border-radius: 99px;
+  background: #fffaf3;
+  color: var(--brown);
+}
+.shipping-estimator-result {
+  margin: 0.65rem 0 0;
+  font-size: 0.9rem;
+  color: #7c492f;
+}
+.cart-summary-card {
+  display: grid;
+  gap: 0.55rem;
+}
+.cart-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.cart-total-row {
+  border-top: 1px solid #f0cfb0;
+  padding-top: 0.65rem;
+  margin-top: 0.2rem;
+  font-size: 1.18rem;
+  color: var(--brown);
+}
+.cart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1.2rem;
+}
 .landscape {
   margin: 0 auto;
   max-width: 1500px;
