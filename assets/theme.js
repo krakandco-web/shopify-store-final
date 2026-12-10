@@ -432,6 +432,83 @@
     const variantSelect = productPage.querySelector("select[data-product-variant]");
     const priceEl = productPage.querySelector("[data-product-price]");
     const submitBtn = productPage.querySelector("[data-product-submit]");
+    const detailCartHost = productPage.querySelector("[data-detail-cart]");
+    const statusEl = productPage.querySelector("[data-product-status]");
+    const statusText = productPage.querySelector("[data-product-status-text]");
+    const productTitle = detailCartHost?.getAttribute("data-product-name") || "Item";
+
+    const getVariantId = () =>
+      Number(productPage.querySelector("[data-product-variant]")?.value);
+
+    const renderDetailCart = (cart) => {
+      if (!detailCartHost) return;
+      const vid = getVariantId();
+      const existing = (cart?.items || []).find((i) => i.variant_id === vid);
+      const qty = existing ? existing.quantity : 0;
+      const available = detailCartHost.getAttribute("data-available") !== "false";
+
+      if (qty > 0) {
+        detailCartHost.innerHTML = `
+          <div class="stepper">
+            <button type="button" data-detail-delta="-1" aria-label="Decrease ${productTitle} quantity">−</button>
+            <span aria-live="polite">${qty}</span>
+            <button type="button" data-detail-delta="1" aria-label="Increase ${productTitle} quantity">+</button>
+          </div>
+        `;
+        if (statusText) statusText.textContent = `${productTitle}: ${qty} in your cart`;
+        if (statusEl) statusEl.hidden = false;
+      } else {
+        detailCartHost.innerHTML = `
+          <button
+            type="button"
+            class="add"
+            data-detail-delta="1"
+            aria-label="Add ${productTitle} to cart"
+            ${available ? "" : "disabled"}
+          >+</button>
+        `;
+        if (statusEl) statusEl.hidden = true;
+      }
+    };
+
+    const syncDetailCart = async () => {
+      try {
+        const res = await fetch("/cart.js");
+        if (!res.ok) return;
+        const cart = await res.json();
+        updateHeaderBadge(cart.item_count || 0);
+        syncCardSteppers(cart);
+        renderDetailCart(cart);
+      } catch {
+        // Ignore network errors
+      }
+    };
+
+    const changeDetailQty = async (delta) => {
+      const vid = getVariantId();
+      if (!vid || !delta) return;
+      const cartRes = await fetch("/cart.js");
+      const cart = await cartRes.json();
+      const existing = (cart.items || []).find((i) => i.variant_id === vid);
+      const currentQty = existing ? existing.quantity : 0;
+      const nextQty = Math.max(0, currentQty + delta);
+
+      if (currentQty === 0 && delta > 0) {
+        await fetch("/cart/add.js", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: vid, quantity: delta }),
+        });
+      } else {
+        await fetch("/cart/change.js", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: String(vid), quantity: nextQty }),
+        });
+      }
+      await syncDetailCart();
+    };
+
     variantSelect?.addEventListener("change", () => {
       const opt = variantSelect.selectedOptions[0];
       if (!opt) return;
@@ -441,6 +518,10 @@
       const variantImg = opt.getAttribute("data-img");
       if (stageImg && variantImg) {
         stageImg.src = variantImg;
+      }
+      if (detailCartHost) {
+        detailCartHost.setAttribute("data-variant-id", opt.value);
+        detailCartHost.setAttribute("data-available", available ? "true" : "false");
       }
       if (priceEl) {
         priceEl.innerHTML =
@@ -452,48 +533,32 @@
         submitBtn.disabled = !available;
         submitBtn.textContent = available ? "Add to Cart" : "Sold Out";
       }
+      syncDetailCart();
     });
 
-    // Plus/Minus Quantity Stepper on Product Detail
-    const qtyStepper = productPage.querySelector("[data-detail-qty-stepper]");
-    const qtyInput = productPage.querySelector("[data-product-qty]");
-    const qtyValue = productPage.querySelector("[data-detail-qty-value]");
-    qtyStepper?.addEventListener("click", (event) => {
-      const btn = event.target.closest("[data-detail-qty-delta]");
-      if (!btn || !qtyInput || !qtyValue) return;
-      const delta = Number(btn.getAttribute("data-detail-qty-delta"));
-      const next = Math.max(1, Math.min(99, Number(qtyInput.value || 1) + delta));
-      qtyInput.value = String(next);
-      qtyValue.textContent = String(next);
+    detailCartHost?.addEventListener("click", async (event) => {
+      const btn = event.target.closest("[data-detail-delta]");
+      if (!btn) return;
+      btn.disabled = true;
+      try {
+        await changeDetailQty(Number(btn.getAttribute("data-detail-delta")));
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     const productForm = productPage.querySelector("[data-product-form]");
     productForm?.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const idEl = productPage.querySelector("[data-product-variant]");
-      const qtyEl = productPage.querySelector("[data-product-qty]");
-      const statusEl = productPage.querySelector("[data-product-status]");
-      const statusText = productPage.querySelector("[data-product-status-text]");
-      const variantId = Number(idEl?.value);
-      const quantity = Math.max(1, Math.min(99, Number(qtyEl?.value || 1)));
-      if (!variantId) return;
-
       if (submitBtn) submitBtn.disabled = true;
       try {
-        const res = await fetch("/cart/add.js", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: variantId, quantity }),
-        });
-        if (res.ok) {
-          await refreshCart();
-          if (statusText) statusText.textContent = `Added ${quantity} to your cart`;
-          if (statusEl) statusEl.hidden = false;
-        }
+        await changeDetailQty(1);
       } finally {
         if (submitBtn) submitBtn.disabled = false;
       }
     });
+
+    syncDetailCart();
   }
 
   // 7. Sample Product Detail Fallback Page (when product is not yet in Shopify Admin)
@@ -529,11 +594,7 @@
             <p class="product-price">₹${item.price} <small>· ${item.size}</small></p>
             <div class="quantity-label">
               <span>Quantity</span>
-              <div class="stepper" data-sample-detail-stepper>
-                <button type="button" data-sample-detail-delta="-1" aria-label="Decrease quantity">−</button>
-                <span data-sample-detail-qty aria-live="polite">1</span>
-                <button type="button" data-sample-detail-delta="1" aria-label="Increase quantity">+</button>
-              </div>
+              <div data-sample-detail-control></div>
             </div>
             <button type="button" class="button primary" data-sample-detail-add>Add to Cart</button>
             <p data-sample-detail-status hidden>
@@ -544,27 +605,53 @@
       `;
 
       const addBtn = sampleDetailHost.querySelector("[data-sample-detail-add]");
-      const qtySpan = sampleDetailHost.querySelector("[data-sample-detail-qty]");
-      const stepper = sampleDetailHost.querySelector("[data-sample-detail-stepper]");
+      const controlHost = sampleDetailHost.querySelector("[data-sample-detail-control]");
       const statusEl = sampleDetailHost.querySelector("[data-sample-detail-status]");
       const statusText = sampleDetailHost.querySelector("[data-sample-detail-status-text]");
-      let detailQty = 1;
-      stepper?.addEventListener("click", (event) => {
-        const btn = event.target.closest("[data-sample-detail-delta]");
-        if (!btn || !qtySpan) return;
-        const delta = Number(btn.getAttribute("data-sample-detail-delta"));
-        detailQty = Math.max(1, Math.min(99, detailQty + delta));
-        qtySpan.textContent = String(detailQty);
-      });
-      addBtn?.addEventListener("click", () => {
+
+      const renderSampleDetailControl = () => {
         const cart = readSampleCart();
-        const next = (cart[slug] || 0) + detailQty;
-        cart[slug] = next;
+        const qty = Math.max(0, Number(cart[slug] || 0));
+        if (controlHost) {
+          if (qty > 0) {
+            controlHost.innerHTML = `
+              <div class="stepper">
+                <button type="button" data-sample-detail-delta="-1" aria-label="Decrease ${item.name} quantity">−</button>
+                <span aria-live="polite">${qty}</span>
+                <button type="button" data-sample-detail-delta="1" aria-label="Increase ${item.name} quantity">+</button>
+              </div>
+            `;
+          } else {
+            controlHost.innerHTML = `
+              <button type="button" class="add" data-sample-detail-delta="1" aria-label="Add ${item.name} to cart">+</button>
+            `;
+          }
+        }
+        if (qty > 0) {
+          if (statusText) statusText.textContent = `${item.name}: ${qty} in your cart`;
+          if (statusEl) statusEl.hidden = false;
+        } else if (statusEl) {
+          statusEl.hidden = true;
+        }
+      };
+
+      const updateSampleDetailQty = (delta) => {
+        const cart = readSampleCart();
+        const next = Math.max(0, (cart[slug] || 0) + delta);
+        if (next > 0) cart[slug] = next;
+        else delete cart[slug];
         localStorage.setItem(sampleKey, JSON.stringify(cart));
         renderSampleSteppers();
-        if (statusText) statusText.textContent = `${item.name}: ${next} in your cart`;
-        if (statusEl) statusEl.hidden = false;
+        renderSampleDetailControl();
+      };
+
+      controlHost?.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-sample-detail-delta]");
+        if (!btn) return;
+        updateSampleDetailQty(Number(btn.getAttribute("data-sample-detail-delta")));
       });
+      addBtn?.addEventListener("click", () => updateSampleDetailQty(1));
+      renderSampleDetailControl();
     }
   }
 })();

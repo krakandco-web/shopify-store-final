@@ -70,11 +70,19 @@
       {% endif %}
       <div class="quantity-label">
         <span>Quantity</span>
-        <div class="stepper" data-detail-qty-stepper>
-          <button type="button" data-detail-qty-delta="-1" aria-label="Decrease quantity">−</button>
-          <span data-detail-qty-value aria-live="polite">1</span>
-          <button type="button" data-detail-qty-delta="1" aria-label="Increase quantity">+</button>
-          <input type="hidden" name="quantity" value="1" data-product-qty>
+        <div
+          data-detail-cart
+          data-variant-id="{{ current_variant.id }}"
+          data-product-name="{{ product.title | escape }}"
+          data-available="{{ current_variant.available }}"
+        >
+          <button
+            type="button"
+            class="add"
+            data-detail-delta="1"
+            aria-label="Add {{ product.title | escape }} to cart"
+            {% unless current_variant.available %}disabled{% endunless %}
+          >+</button>
         </div>
       </div>
       <button
