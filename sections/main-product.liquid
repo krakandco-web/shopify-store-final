@@ -55,6 +55,9 @@
                 data-price="{{ variant.price | money }}"
                 data-size="{{ variant.title | escape }}"
                 data-available="{{ variant.available }}"
+                {% if variant.featured_image %}
+                  data-img="{{ variant.featured_image | image_url: width: 1200 }}"
+                {% endif %}
                 {% if variant == current_variant %}selected{% endif %}
               >
                 {{ variant.title }}
@@ -65,10 +68,15 @@
       {% else %}
         <input type="hidden" name="id" value="{{ current_variant.id }}" data-product-variant>
       {% endif %}
-      <label class="quantity-label">
-        Quantity
-        <input type="number" name="quantity" min="1" max="99" value="1" data-product-qty>
-      </label>
+      <div class="quantity-label">
+        <span>Quantity</span>
+        <div class="stepper" data-detail-qty-stepper>
+          <button type="button" data-detail-qty-delta="-1" aria-label="Decrease quantity">−</button>
+          <span data-detail-qty-value aria-live="polite">1</span>
+          <button type="button" data-detail-qty-delta="1" aria-label="Increase quantity">+</button>
+          <input type="hidden" name="quantity" value="1" data-product-qty>
+        </div>
+      </div>
       <button
         type="submit"
         class="button primary"

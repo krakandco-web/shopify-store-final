@@ -361,8 +361,11 @@
 
     let activeFilter = "all";
     const rangeParam = (params.get("range") || "").toLowerCase();
-    if (rangeParam === "sweet") activeFilter = "brownies & sweets";
-    else if (rangeParam === "crunchy") activeFilter = "crunchy";
+    if (rangeParam === "sweet" || rangeParam === "brownies" || rangeParam === "brownie") {
+      activeFilter = "brownies";
+    } else if (rangeParam === "crunchy") {
+      activeFilter = "crunchy";
+    }
     if (params.get("q") && searchInput) {
       searchInput.value = params.get("q");
     }
@@ -375,9 +378,16 @@
         const title = (card.getAttribute("data-title") || "").toLowerCase();
         const matchCat =
           activeFilter === "all" ||
-          cats.includes(activeFilter) ||
           (activeFilter === "crunchy" &&
-            (cats.includes("south indian") || cats.includes("north indian")));
+            (cats.includes("crunchy") ||
+              cats.includes("south indian") ||
+              cats.includes("north indian") ||
+              title.includes("murukku") ||
+              title.includes("nimki"))) ||
+          (activeFilter === "brownies" &&
+            (cats.includes("brownie") ||
+              cats.includes("sweet") ||
+              title.includes("brownie")));
         const matchQuery = !term || title.includes(term);
         const show = matchCat && matchQuery;
         card.hidden = !show;
@@ -428,6 +438,10 @@
       const price = opt.getAttribute("data-price") || "";
       const size = opt.getAttribute("data-size") || "";
       const available = opt.getAttribute("data-available") !== "false";
+      const variantImg = opt.getAttribute("data-img");
+      if (stageImg && variantImg) {
+        stageImg.src = variantImg;
+      }
       if (priceEl) {
         priceEl.innerHTML =
           size && size !== "Default Title"
@@ -438,6 +452,19 @@
         submitBtn.disabled = !available;
         submitBtn.textContent = available ? "Add to Cart" : "Sold Out";
       }
+    });
+
+    // Plus/Minus Quantity Stepper on Product Detail
+    const qtyStepper = productPage.querySelector("[data-detail-qty-stepper]");
+    const qtyInput = productPage.querySelector("[data-product-qty]");
+    const qtyValue = productPage.querySelector("[data-detail-qty-value]");
+    qtyStepper?.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-detail-qty-delta]");
+      if (!btn || !qtyInput || !qtyValue) return;
+      const delta = Number(btn.getAttribute("data-detail-qty-delta"));
+      const next = Math.max(1, Math.min(99, Number(qtyInput.value || 1) + delta));
+      qtyInput.value = String(next);
+      qtyValue.textContent = String(next);
     });
 
     const productForm = productPage.querySelector("[data-product-form]");
@@ -500,10 +527,14 @@
             <h1>${item.name}</h1>
             <p>${item.description}</p>
             <p class="product-price">₹${item.price} <small>· ${item.size}</small></p>
-            <label class="quantity-label">
-              Quantity
-              <input type="number" min="1" max="99" value="1" data-sample-detail-qty>
-            </label>
+            <div class="quantity-label">
+              <span>Quantity</span>
+              <div class="stepper" data-sample-detail-stepper>
+                <button type="button" data-sample-detail-delta="-1" aria-label="Decrease quantity">−</button>
+                <span data-sample-detail-qty aria-live="polite">1</span>
+                <button type="button" data-sample-detail-delta="1" aria-label="Increase quantity">+</button>
+              </div>
+            </div>
             <button type="button" class="button primary" data-sample-detail-add>Add to Cart</button>
             <p data-sample-detail-status hidden>
               <span data-sample-detail-status-text></span> · <a href="${cartUrl}">View cart</a>
@@ -513,13 +544,21 @@
       `;
 
       const addBtn = sampleDetailHost.querySelector("[data-sample-detail-add]");
-      const qtyInput = sampleDetailHost.querySelector("[data-sample-detail-qty]");
+      const qtySpan = sampleDetailHost.querySelector("[data-sample-detail-qty]");
+      const stepper = sampleDetailHost.querySelector("[data-sample-detail-stepper]");
       const statusEl = sampleDetailHost.querySelector("[data-sample-detail-status]");
       const statusText = sampleDetailHost.querySelector("[data-sample-detail-status-text]");
+      let detailQty = 1;
+      stepper?.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-sample-detail-delta]");
+        if (!btn || !qtySpan) return;
+        const delta = Number(btn.getAttribute("data-sample-detail-delta"));
+        detailQty = Math.max(1, Math.min(99, detailQty + delta));
+        qtySpan.textContent = String(detailQty);
+      });
       addBtn?.addEventListener("click", () => {
-        const qty = Math.max(1, Math.min(99, Math.trunc(Number(qtyInput?.value || 1))));
         const cart = readSampleCart();
-        const next = (cart[slug] || 0) + qty;
+        const next = (cart[slug] || 0) + detailQty;
         cart[slug] = next;
         localStorage.setItem(sampleKey, JSON.stringify(cart));
         renderSampleSteppers();

@@ -4,7 +4,7 @@
     <p>{{ section.settings.subtitle }}</p>
   </div>
   <div class="range-tiles">
-    <a href="{{ routes.all_products_collection_url }}" aria-label="Shop crunchy snacks">
+    <a href="{{ routes.all_products_collection_url }}?range=crunchy" aria-label="Shop crunchy snacks">
       <span class="range-sparkles" aria-hidden="true"><i></i><i></i><i></i></span>
       <img
         src="{{ 'hero-crunchy.webp' | asset_url }}"
@@ -20,7 +20,7 @@
         <span class="range-arrow" aria-hidden="true"><span>→</span></span>
       </div>
     </a>
-    <a href="{{ routes.all_products_collection_url }}" aria-label="Shop brownies and sweets">
+    <a href="{{ routes.all_products_collection_url }}?range=brownies" aria-label="Shop brownies and sweets">
       <span class="range-sparkles" aria-hidden="true"><i></i><i></i><i></i></span>
       <img
         src="{{ 'hero-brownies.webp' | asset_url }}"
