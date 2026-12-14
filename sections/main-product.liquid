@@ -40,8 +40,9 @@
     {% endif %}
     <p class="product-price" data-product-price>
       {{ current_variant.price | money }}
-      {% render 'product-pack-weight', product: product %}
     </p>
+    {% capture pack_weight_label %}{% render 'product-pack-weight', product: product, plain: true %}{% endcapture %}
+    {% assign pack_weight_label = pack_weight_label | strip %}
     {% form 'product', product, data-product-form: '' %}
       {% if product.variants.size > 1 %}
         <label class="quantity-label">
@@ -65,6 +66,12 @@
         </label>
       {% else %}
         <input type="hidden" name="id" value="{{ current_variant.id }}" data-product-variant>
+        {% if pack_weight_label != blank %}
+          <p class="quantity-label">
+            <span>Pack size:</span>
+            <span data-product-pack-size>{{ pack_weight_label }}</span>
+          </p>
+        {% endif %}
       {% endif %}
       <div class="quantity-label">
         <span>Quantity</span>

@@ -537,10 +537,7 @@
         detailCartHost.setAttribute("data-available", available ? "true" : "false");
       }
       if (priceEl) {
-        priceEl.innerHTML =
-          size && size !== "Default Title"
-            ? `${price} <small>· ${size}</small>`
-            : price;
+        priceEl.textContent = price;
       }
       if (submitBtn) {
         submitBtn.disabled = !available;
@@ -604,7 +601,8 @@
             <a href="${shopUrl}">All Snacks</a>
             <h1>${item.name}</h1>
             <p>${item.description}</p>
-            <p class="product-price">₹${item.price} <small>· ${item.size}</small></p>
+            <p class="product-price">₹${item.price}</p>
+            <p class="quantity-label"><span>Pack size:</span> <span>${item.size}</span></p>
             <div class="quantity-label">
               <span>Quantity</span>
               <div data-sample-detail-control></div>

@@ -13,10 +13,18 @@
 {%- if net_weight == blank -%}
   {%- assign handle_lc = product.handle | downcase -%}
   {%- assign title_lc = product.title | downcase -%}
-  {%- if handle_lc contains 'peri-peri-murukku' or title_lc contains 'peri peri murukku' -%}
+  {%- if handle_lc contains 'peri-peri-murukku'
+    or title_lc contains 'peri peri murukku'
+    or handle_lc contains 'original-murukku'
+    or title_lc contains 'original murukku'
+  -%}
     {%- assign net_weight = '150 g' -%}
   {%- endif -%}
 {%- endif -%}
 {%- if net_weight != blank -%}
-  <small>· {{ net_weight }}</small>
+  {%- if plain -%}
+    {{- net_weight -}}
+  {%- else -%}
+    <small>· {{ net_weight }}</small>
+  {%- endif -%}
 {%- endif -%}
