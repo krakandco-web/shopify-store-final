@@ -36,9 +36,7 @@
             <div class="card-meta">
               <span>
                 {{ product.price | money }}
-                {% if product.selected_or_first_available_variant.title != 'Default Title' %}
-                  <small>· {{ product.selected_or_first_available_variant.title }}</small>
-                {% endif %}
+                {% render 'product-pack-weight', product: product %}
               </span>
               <div
                 data-card-cart

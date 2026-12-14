@@ -32,7 +32,7 @@
             </div>
             <a href="{{ item.url }}"><h3>{{ item.title }}</h3></a>
             <div class="card-meta">
-              <span>{{ item.price | money }}</span>
+              <span>{{ item.price | money }} {% render 'product-pack-weight', product: item %}</span>
               <div
                 data-card-cart
                 data-variant-id="{{ item.selected_or_first_available_variant.id }}"

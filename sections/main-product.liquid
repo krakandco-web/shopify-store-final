@@ -40,9 +40,7 @@
     {% endif %}
     <p class="product-price" data-product-price>
       {{ current_variant.price | money }}
-      {% if current_variant.title != 'Default Title' %}
-        <small>· {{ current_variant.title }}</small>
-      {% endif %}
+      {% render 'product-pack-weight', product: product %}
     </p>
     {% form 'product', product, data-product-form: '' %}
       {% if product.variants.size > 1 %}
