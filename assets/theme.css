@@ -31,6 +31,14 @@ a {
   color: inherit;
   text-decoration: none;
 }
+img,
+svg,
+video {
+  max-width: 100%;
+}
+img {
+  height: auto;
+}
 button {
   background: transparent;
   border: 0;
@@ -290,14 +298,33 @@ p {
   padding: 0.75rem;
   border-radius: 1.25rem;
   background: var(--peach);
+  overflow: hidden;
+  min-width: 0;
   transition: transform 0.2s;
 }
 .snack-card:hover {
   transform: translateY(-4px);
 }
 .product-art {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
   border-radius: 0.75rem;
   mix-blend-mode: multiply;
+}
+.snack-card img.product-art:not(.original-murukku-art) {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: center;
+}
+.product-detail-stage img.product-art {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 480px;
+  object-fit: contain;
+  border-radius: 1.25rem;
 }
 .snack-card h3 {
   margin: 0.65rem 0 0.15rem;
@@ -2423,6 +2450,9 @@ body::before {
 /* Swipeable Product Card & Detail Galleries */
 .product-card-media {
   position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0.75rem;
   touch-action: pan-y;
   user-select: none;
 }

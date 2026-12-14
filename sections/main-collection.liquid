@@ -43,7 +43,7 @@
               {% endif %}
             </a>
             {% if forloop.first or product.tags contains 'bestseller' %}
-              <span class="badge">★ Bestseller</span>
+              <span class="bestseller-badge"><span>★</span> Bestseller</span>
             {% endif %}
           </div>
           <a href="{{ product.url }}">
