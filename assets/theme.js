@@ -444,6 +444,7 @@
 
     const variantSelect = productPage.querySelector("select[data-product-variant]");
     const priceEl = productPage.querySelector("[data-product-price]");
+    const compareEl = productPage.querySelector("[data-product-compare-price]");
     const submitBtn = productPage.querySelector("[data-product-submit]");
     const detailCartHost = productPage.querySelector("[data-detail-cart]");
     const statusEl = productPage.querySelector("[data-product-status]");
@@ -526,7 +527,7 @@
       const opt = variantSelect.selectedOptions[0];
       if (!opt) return;
       const price = opt.getAttribute("data-price") || "";
-      const size = opt.getAttribute("data-size") || "";
+      const comparePrice = opt.getAttribute("data-compare-price") || "";
       const available = opt.getAttribute("data-available") !== "false";
       const variantImg = opt.getAttribute("data-img");
       if (stageImg && variantImg) {
@@ -538,6 +539,10 @@
       }
       if (priceEl) {
         priceEl.textContent = price;
+      }
+      if (compareEl) {
+        compareEl.textContent = comparePrice;
+        compareEl.hidden = !comparePrice;
       }
       if (submitBtn) {
         submitBtn.disabled = !available;

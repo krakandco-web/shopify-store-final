@@ -400,6 +400,13 @@ select {
   font-size: 1.5rem;
   font-weight: 800;
 }
+.compare-price {
+  text-decoration: line-through;
+  opacity: 0.65;
+  font-size: 0.85em;
+  font-weight: 500;
+  margin-inline-end: 0.35rem;
+}
 .sr-only {
   position: absolute;
   width: 1px;

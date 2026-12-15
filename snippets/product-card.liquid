@@ -1,0 +1,63 @@
+{%- assign current_variant = product.selected_or_first_available_variant -%}
+{%- assign badge_label = product.metafields.custom.badge.value | default: product.metafields.custom.badge | strip -%}
+{%- capture product_cats -%}{{ product.type | downcase }} {{ product.tags | join: ' ' | downcase }} {% for col in product.collections %}{{ col.title | downcase }} {% endfor %}{%- endcapture -%}
+<article
+  class="snack-card"
+  {% if filterable %}
+    data-shop-card
+    data-collection="{{ product_cats | strip | escape }}"
+    data-title="{{ product.title | downcase | escape }} {{ product.description | strip_html | downcase | escape }}"
+  {% endif %}
+>
+  <div class="product-card-media">
+    <a href="{{ product.url }}">
+      {% if product.featured_image %}
+        <img
+          src="{{ product.featured_image | image_url: width: 600 }}"
+          alt="{{ product.featured_image.alt | default: product.title | escape }}"
+          class="product-art"
+          width="600"
+          height="260"
+          loading="lazy"
+        >
+      {% else %}
+        <div class="product-art product-no-image"></div>
+      {% endif %}
+    </a>
+    {% if product.available == false %}
+      <span class="bestseller-badge">Sold Out</span>
+    {% elsif badge_label != blank %}
+      <span class="bestseller-badge"><span>★</span> {{ badge_label | escape }}</span>
+    {% elsif product.tags contains 'bestseller' or product.tags contains 'Bestseller' %}
+      <span class="bestseller-badge"><span>★</span> Bestseller</span>
+    {% endif %}
+  </div>
+  <a href="{{ product.url }}">
+    <h3>{{ product.title }}</h3>
+  </a>
+  <div class="card-meta">
+    <span>
+      {% if current_variant.compare_at_price > current_variant.price %}
+        <s class="compare-price">{{ current_variant.compare_at_price | money }}</s>
+      {% endif %}
+      {{ current_variant.price | money }}
+      {% render 'product-pack-weight', product: product %}
+    </span>
+    <div
+      data-card-cart
+      data-variant-id="{{ current_variant.id }}"
+      data-product-name="{{ product.title | escape }}"
+      data-available="{{ product.available }}"
+    >
+      <button
+        type="button"
+        class="add"
+        data-qty-delta="1"
+        aria-label="Add {{ product.title | escape }} to cart"
+        {% unless product.available %}disabled{% endunless %}
+      >
+        +
+      </button>
+    </div>
+  </div>
+</article>

@@ -38,8 +38,17 @@
     {% if product.description != blank %}
       <div>{{ product.description }}</div>
     {% endif %}
-    <p class="product-price" data-product-price>
-      {{ current_variant.price | money }}
+    <p class="product-price" data-product-price-wrap>
+      <s
+        class="compare-price"
+        data-product-compare-price
+        {% unless current_variant.compare_at_price > current_variant.price %}hidden{% endunless %}
+      >
+        {%- if current_variant.compare_at_price > current_variant.price -%}
+          {{ current_variant.compare_at_price | money }}
+        {%- endif -%}
+      </s>
+      <span data-product-price>{{ current_variant.price | money }}</span>
     </p>
     {% capture pack_weight_label %}{% render 'product-pack-weight', product: product, plain: true %}{% endcapture %}
     {% assign pack_weight_label = pack_weight_label | strip %}
@@ -52,6 +61,7 @@
               <option
                 value="{{ variant.id }}"
                 data-price="{{ variant.price | money }}"
+                data-compare-price="{% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | money }}{% endif %}"
                 data-size="{{ variant.title | escape }}"
                 data-available="{{ variant.available }}"
                 {% if variant.featured_image %}

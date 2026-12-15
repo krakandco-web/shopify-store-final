@@ -1,7 +1,7 @@
-{%- assign net_weight = product.metafields.custom.net_weight.value
-  | default: product.metafields.custom.net_weight
-  | default: product.metafields.custom.pack_size.value
+{%- assign net_weight = product.metafields.custom.pack_size.value
   | default: product.metafields.custom.pack_size
+  | default: product.metafields.custom.net_weight.value
+  | default: product.metafields.custom.net_weight
   | default: product.metafields.custom.pack_weight.value
   | default: product.metafields.custom.pack_weight
   | default: product.metafields.details.net_weight.value
@@ -9,17 +9,6 @@
 -%}
 {%- if net_weight == blank and product.selected_or_first_available_variant.title != 'Default Title' -%}
   {%- assign net_weight = product.selected_or_first_available_variant.title | strip -%}
-{%- endif -%}
-{%- if net_weight == blank -%}
-  {%- assign handle_lc = product.handle | downcase -%}
-  {%- assign title_lc = product.title | downcase -%}
-  {%- if handle_lc contains 'peri-peri-murukku'
-    or title_lc contains 'peri peri murukku'
-    or handle_lc contains 'original-murukku'
-    or title_lc contains 'original murukku'
-  -%}
-    {%- assign net_weight = '150 g' -%}
-  {%- endif -%}
 {%- endif -%}
 {%- if net_weight != blank -%}
   {%- if plain -%}
