@@ -69,69 +69,164 @@
     closeBtn?.addEventListener("click", () => searchDialog.close());
 
     let fetchController = null;
-    input?.addEventListener("input", async () => {
+    let searchTimer = null;
+    const searchCache = new Map();
+
+    const renderSearchProducts = (products) => {
+      if (resultsList) {
+        resultsList.innerHTML = products
+          .map(
+            (p) =>
+              `<li><a href="${p.url}">${p.title.replace(/</g, "&lt;")}</a></li>`,
+          )
+          .join("");
+      }
+      if (emptyNotice) emptyNotice.hidden = products.length > 0;
+    };
+
+    input?.addEventListener("input", () => {
       const term = input.value.trim();
       if (submitBtn) submitBtn.disabled = !term;
+      window.clearTimeout(searchTimer);
       if (!term) {
+        if (fetchController) fetchController.abort();
         if (resultsList) resultsList.innerHTML = "";
         if (emptyNotice) emptyNotice.hidden = true;
         return;
       }
-      if (fetchController) fetchController.abort();
-      fetchController = new AbortController();
-      try {
-        const res = await fetch(
-          `/search/suggest.json?q=${encodeURIComponent(term)}&resources[type]=product&resources[limit]=6`,
-          { signal: fetchController.signal },
-        );
-        if (!res.ok) return;
-        const data = await res.json();
-        const products = data?.resources?.results?.products ?? [];
-        if (resultsList) {
-          resultsList.innerHTML = products
-            .map(
-              (p) =>
-                `<li><a href="${p.url}">${p.title.replace(/</g, "&lt;")}</a></li>`,
-            )
-            .join("");
-        }
-        if (emptyNotice) emptyNotice.hidden = products.length > 0;
-      } catch {
-        // Ignore aborted requests
+      const cacheKey = term.toLowerCase();
+      if (searchCache.has(cacheKey)) {
+        renderSearchProducts(searchCache.get(cacheKey));
+        return;
       }
+      searchTimer = window.setTimeout(async () => {
+        if (fetchController) fetchController.abort();
+        fetchController = new AbortController();
+        try {
+          const res = await fetch(
+            `/search/suggest.json?q=${encodeURIComponent(term)}&resources[type]=product&resources[limit]=6`,
+            { signal: fetchController.signal },
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          const products = data?.resources?.results?.products ?? [];
+          searchCache.set(cacheKey, products);
+          renderSearchProducts(products);
+        } catch {
+          // Ignore aborted requests
+        }
+      }, 90);
     });
   }
 
-  // 3. Shopify Cart AJAX (+ -> - qty + stepper & header badge sync)
-  const updateHeaderBadge = (count) => {
-    const badge = document.querySelector(".cart-link span");
-    const link = document.querySelector(".cart-link");
-    if (badge) badge.textContent = String(count);
-    if (link) link.setAttribute("aria-label", `Cart ${count}`);
+  // 3. Optimistic Shopify Cart Engine (0ms UI feedback + single-request coalesced sync)
+  const formatMoney = (paise) => {
+    const amount = paise / 100;
+    return `₹${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
   };
 
-  const syncCardSteppers = (cart) => {
-    const qtyByVariant = {};
+  const cartState = {
+    qtyByVariant: Object.create(null),
+    serverQtyByVariant: Object.create(null),
+    inFlight: Object.create(null),
+    loaded: false,
+    totalCount: Number(document.querySelector(".cart-link span")?.textContent || 0) || 0,
+    totalPrice: Number(document.querySelector("[data-shipping-estimator]")?.getAttribute("data-cart-total") || 0) || 0,
+    unitPrices: Object.create(null),
+  };
+
+  // Seed known cart-page quantities/prices immediately from SSR HTML (no wait for /cart.js)
+  document.querySelectorAll("[data-cart-item]").forEach((row) => {
+    const vid = row.getAttribute("data-variant-id");
+    const qty = Number(row.querySelector("[data-cart-item-qty]")?.textContent || 0);
+    const unitPrice = Number(row.getAttribute("data-unit-price") || 0);
+    if (vid) {
+      cartState.qtyByVariant[vid] = qty;
+      cartState.serverQtyByVariant[vid] = qty;
+      if (unitPrice) cartState.unitPrices[vid] = unitPrice;
+    }
+  });
+
+  const updateHeaderBadge = (count) => {
+    const safeCount = Math.max(0, Number(count) || 0);
+    const badge = document.querySelector(".cart-link span");
+    const link = document.querySelector(".cart-link");
+    if (badge) badge.textContent = String(safeCount);
+    if (link) link.setAttribute("aria-label", `Cart ${safeCount}`);
+  };
+
+  const getOptimisticTotalCount = () => {
+    let sum = 0;
+    for (const k in cartState.qtyByVariant) {
+      sum += Math.max(0, cartState.qtyByVariant[k] || 0);
+    }
+    return sum;
+  };
+
+  const applyCartSnapshot = (cart, skipInFlight = true) => {
+    const nextMap = Object.create(null);
     (cart?.items || []).forEach((item) => {
-      qtyByVariant[String(item.variant_id)] =
-        (qtyByVariant[String(item.variant_id)] || 0) + item.quantity;
+      const k = String(item.variant_id);
+      nextMap[k] = (nextMap[k] || 0) + item.quantity;
+      if (item.final_price != null) cartState.unitPrices[k] = item.final_price;
     });
 
+    // Update authoritative server quantities
+    for (const k in cartState.serverQtyByVariant) {
+      if (!(k in nextMap)) cartState.serverQtyByVariant[k] = 0;
+    }
+    for (const k in nextMap) {
+      cartState.serverQtyByVariant[k] = nextMap[k];
+    }
+
+    // Update UI quantities without clobbering variants that have newer optimistic clicks in flight
+    const allKeys = new Set([
+      ...Object.keys(cartState.qtyByVariant),
+      ...Object.keys(nextMap),
+    ]);
+    allKeys.forEach((k) => {
+      if (skipInFlight && cartState.inFlight[k]) return;
+      cartState.qtyByVariant[k] = nextMap[k] || 0;
+    });
+
+    cartState.loaded = true;
+    const anyInFlight = Object.values(cartState.inFlight).some(Boolean);
+    if (!anyInFlight) {
+      cartState.totalCount = cart?.item_count ?? getOptimisticTotalCount();
+      if (cart?.total_price != null) cartState.totalPrice = cart.total_price;
+    } else {
+      cartState.totalCount = getOptimisticTotalCount();
+    }
+
+    syncAllCartUI();
+  };
+
+  const syncCardSteppers = () => {
     document.querySelectorAll("[data-card-cart]").forEach((wrapper) => {
       const variantId = wrapper.getAttribute("data-variant-id");
       const name = wrapper.getAttribute("data-product-name") || "product";
       const available = wrapper.getAttribute("data-available") !== "false";
-      const qty = qtyByVariant[variantId] || 0;
+      const qty = Math.max(0, cartState.qtyByVariant[variantId] || 0);
+
+      const existingStepper = wrapper.querySelector(".card-stepper");
+      const existingAdd = wrapper.querySelector(".add");
 
       if (qty > 0) {
-        wrapper.innerHTML = `
-          <div class="card-stepper" role="group" aria-label="${name} quantity">
-            <button type="button" data-qty-delta="-1" aria-label="Remove one ${name}">−</button>
-            <span aria-live="polite">${qty}</span>
-            <button type="button" data-qty-delta="1" aria-label="Add one more ${name}">+</button>
-          </div>
-        `;
-      } else {
+        if (existingStepper) {
+          const span = existingStepper.querySelector("span");
+          if (span && span.textContent !== String(qty)) {
+            span.textContent = String(qty);
+          }
+        } else {
+          wrapper.innerHTML = `
+            <div class="card-stepper" role="group" aria-label="${name} quantity">
+              <button type="button" data-qty-delta="-1" aria-label="Remove one ${name}">−</button>
+              <span aria-live="polite">${qty}</span>
+              <button type="button" data-qty-delta="1" aria-label="Add one more ${name}">+</button>
+            </div>
+          `;
+        }
+      } else if (!existingAdd) {
         wrapper.innerHTML = `
           <button
             type="button"
@@ -145,55 +240,175 @@
     });
   };
 
+  let detailCartRenderer = null;
+
+  const syncCartPageUI = () => {
+    const form = document.querySelector("[data-cart-page-form]");
+    if (!form) return;
+    let computedSubtotal = 0;
+    let visibleItems = 0;
+
+    form.querySelectorAll("[data-cart-item]").forEach((row) => {
+      const vid = row.getAttribute("data-variant-id");
+      const unitPrice = Number(row.getAttribute("data-unit-price") || cartState.unitPrices[vid] || 0);
+      const qty = Math.max(0, cartState.qtyByVariant[vid] ?? Number(row.querySelector("[data-cart-item-qty]")?.textContent || 0));
+
+      if (qty <= 0) {
+        row.hidden = true;
+      } else {
+        row.hidden = false;
+        visibleItems += 1;
+        const qtyEl = row.querySelector("[data-cart-item-qty]");
+        if (qtyEl && qtyEl.textContent !== String(qty)) qtyEl.textContent = String(qty);
+        const lineTotal = unitPrice * qty;
+        computedSubtotal += lineTotal;
+        const lineEl = row.querySelector("[data-cart-line-total]");
+        if (lineEl) lineEl.textContent = formatMoney(lineTotal);
+      }
+    });
+
+    const subtotalEl = form.querySelector("[data-summary-subtotal]");
+    const totalEl = form.querySelector("[data-summary-total]");
+    const shipBox = form.querySelector("[data-shipping-estimator]");
+    if (subtotalEl) subtotalEl.textContent = formatMoney(computedSubtotal);
+    if (totalEl && !shipBox?.getAttribute("data-ship-rate-applied")) {
+      totalEl.textContent = formatMoney(computedSubtotal);
+    }
+    if (shipBox) shipBox.setAttribute("data-cart-total", String(computedSubtotal));
+
+    if (visibleItems === 0 && cartState.loaded) {
+      const section = form.closest("section");
+      if (section) {
+        form.outerHTML = `
+          <div class="empty">
+            <p>Your cart is empty.</p>
+            <a class="button primary" href="/collections/all">Shop Snacks</a>
+          </div>
+        `;
+      }
+    }
+  };
+
+  const syncAllCartUI = () => {
+    updateHeaderBadge(cartState.loaded ? getOptimisticTotalCount() : cartState.totalCount);
+    syncCardSteppers();
+    if (detailCartRenderer) detailCartRenderer();
+    syncCartPageUI();
+  };
+
   const refreshCart = async () => {
     try {
-      const res = await fetch("/cart.js");
+      const res = await fetch("/cart.js", { cache: "no-store" });
       if (!res.ok) return;
       const cart = await res.json();
-      updateHeaderBadge(cart.item_count || 0);
-      syncCardSteppers(cart);
+      applyCartSnapshot(cart);
     } catch {
       // Ignore network errors
     }
   };
 
-  document.addEventListener("click", async (event) => {
+  const flushVariantMutation = async (variantKey) => {
+    if (cartState.inFlight[variantKey]) return;
+    cartState.inFlight[variantKey] = true;
+
+    try {
+      while (true) {
+        const targetQty = Math.max(0, cartState.qtyByVariant[variantKey] || 0);
+        const serverQty = Math.max(0, cartState.serverQtyByVariant[variantKey] || 0);
+        if (targetQty === serverQty) break;
+
+        let res;
+        if (serverQty === 0 && targetQty > 0) {
+          res = await fetch("/cart/add.js", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: Number(variantKey), quantity: targetQty }),
+          });
+          if (!res.ok) {
+            await refreshCart();
+            break;
+          }
+          cartState.serverQtyByVariant[variantKey] = targetQty;
+          // If the user clicked again while add.js was in flight, loop and send change.js
+          if ((cartState.qtyByVariant[variantKey] || 0) === targetQty) {
+            cartState.loaded = true;
+            break;
+          }
+        } else {
+          res = await fetch("/cart/change.js", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: variantKey, quantity: targetQty }),
+          });
+          if (!res.ok) {
+            await refreshCart();
+            break;
+          }
+          // /cart/change.js returns the full updated cart JSON — no extra /cart.js fetch needed!
+          const updatedCart = await res.json();
+          cartState.serverQtyByVariant[variantKey] = targetQty;
+          if ((cartState.qtyByVariant[variantKey] || 0) === targetQty) {
+            applyCartSnapshot(updatedCart);
+            break;
+          }
+        }
+      }
+    } catch {
+      await refreshCart();
+    } finally {
+      cartState.inFlight[variantKey] = false;
+      syncAllCartUI();
+    }
+  };
+
+  const adjustCartVariant = (variantId, delta) => {
+    const key = String(variantId);
+    if (!variantId || !delta) return;
+    if (!cartState.loaded && !(key in cartState.qtyByVariant)) {
+      cartState.qtyByVariant[key] = 0;
+      cartState.serverQtyByVariant[key] = 0;
+    }
+    const prevQty = Math.max(0, cartState.qtyByVariant[key] || 0);
+    const nextQty = Math.max(0, prevQty + delta);
+    cartState.qtyByVariant[key] = nextQty;
+    cartState.totalCount = Math.max(0, cartState.totalCount + (nextQty - prevQty));
+
+    // Update UI IMMEDIATELY (0ms) — never disable the button!
+    if (cartState.loaded) {
+      syncAllCartUI();
+    } else {
+      updateHeaderBadge(cartState.totalCount);
+      syncCardSteppers();
+      if (detailCartRenderer) detailCartRenderer();
+      syncCartPageUI();
+    }
+
+    flushVariantMutation(key);
+  };
+
+  document.addEventListener("click", (event) => {
     const btn = event.target.closest("[data-card-cart] [data-qty-delta]");
     if (!btn) return;
     event.preventDefault();
     const wrapper = btn.closest("[data-card-cart]");
     const variantId = Number(wrapper?.getAttribute("data-variant-id"));
     const delta = Number(btn.getAttribute("data-qty-delta"));
-    if (!variantId || !delta) return;
-
-    btn.disabled = true;
-    try {
-      const cartRes = await fetch("/cart.js");
-      const cart = await cartRes.json();
-      const existing = (cart.items || []).find((i) => i.variant_id === variantId);
-      const currentQty = existing ? existing.quantity : 0;
-      const nextQty = Math.max(0, currentQty + delta);
-
-      if (currentQty === 0 && delta > 0) {
-        await fetch("/cart/add.js", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: variantId, quantity: delta }),
-        });
-      } else {
-        await fetch("/cart/change.js", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: String(variantId), quantity: nextQty }),
-        });
-      }
-      await refreshCart();
-    } finally {
-      btn.disabled = false;
-    }
+    adjustCartVariant(variantId, delta);
   });
 
-  if (document.querySelector("[data-card-cart]")) {
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-cart-page-delta]");
+    if (!btn) return;
+    event.preventDefault();
+    const variantId = Number(btn.getAttribute("data-variant-id"));
+    const delta = Number(btn.getAttribute("data-cart-page-delta"));
+    adjustCartVariant(variantId, delta);
+  });
+
+  if (
+    document.querySelector("[data-card-cart]") ||
+    document.querySelector("[data-cart-page-form]")
+  ) {
     refreshCart();
   }
 
@@ -454,74 +669,48 @@
     const getVariantId = () =>
       Number(productPage.querySelector("[data-product-variant]")?.value);
 
-    const renderDetailCart = (cart) => {
+    const renderDetailCart = () => {
       if (!detailCartHost) return;
-      const vid = getVariantId();
-      const existing = (cart?.items || []).find((i) => i.variant_id === vid);
-      const qty = existing ? existing.quantity : 0;
+      const vid = String(getVariantId() || "");
+      const qty = Math.max(0, cartState.qtyByVariant[vid] || 0);
       const available = detailCartHost.getAttribute("data-available") !== "false";
+      const existingStepper = detailCartHost.querySelector(".stepper");
+      const existingAdd = detailCartHost.querySelector(".add");
 
       if (qty > 0) {
-        detailCartHost.innerHTML = `
-          <div class="stepper">
-            <button type="button" data-detail-delta="-1" aria-label="Decrease ${productTitle} quantity">−</button>
-            <span aria-live="polite">${qty}</span>
-            <button type="button" data-detail-delta="1" aria-label="Increase ${productTitle} quantity">+</button>
-          </div>
-        `;
+        if (existingStepper) {
+          const span = existingStepper.querySelector("span");
+          if (span && span.textContent !== String(qty)) {
+            span.textContent = String(qty);
+          }
+        } else {
+          detailCartHost.innerHTML = `
+            <div class="stepper">
+              <button type="button" data-detail-delta="-1" aria-label="Decrease ${productTitle} quantity">−</button>
+              <span aria-live="polite">${qty}</span>
+              <button type="button" data-detail-delta="1" aria-label="Increase ${productTitle} quantity">+</button>
+            </div>
+          `;
+        }
         if (statusText) statusText.textContent = `${productTitle}: ${qty} in your cart`;
         if (statusEl) statusEl.hidden = false;
       } else {
-        detailCartHost.innerHTML = `
-          <button
-            type="button"
-            class="add"
-            data-detail-delta="1"
-            aria-label="Add ${productTitle} to cart"
-            ${available ? "" : "disabled"}
-          >+</button>
-        `;
+        if (!existingAdd) {
+          detailCartHost.innerHTML = `
+            <button
+              type="button"
+              class="add"
+              data-detail-delta="1"
+              aria-label="Add ${productTitle} to cart"
+              ${available ? "" : "disabled"}
+            >+</button>
+          `;
+        }
         if (statusEl) statusEl.hidden = true;
       }
     };
 
-    const syncDetailCart = async () => {
-      try {
-        const res = await fetch("/cart.js");
-        if (!res.ok) return;
-        const cart = await res.json();
-        updateHeaderBadge(cart.item_count || 0);
-        syncCardSteppers(cart);
-        renderDetailCart(cart);
-      } catch {
-        // Ignore network errors
-      }
-    };
-
-    const changeDetailQty = async (delta) => {
-      const vid = getVariantId();
-      if (!vid || !delta) return;
-      const cartRes = await fetch("/cart.js");
-      const cart = await cartRes.json();
-      const existing = (cart.items || []).find((i) => i.variant_id === vid);
-      const currentQty = existing ? existing.quantity : 0;
-      const nextQty = Math.max(0, currentQty + delta);
-
-      if (currentQty === 0 && delta > 0) {
-        await fetch("/cart/add.js", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: vid, quantity: delta }),
-        });
-      } else {
-        await fetch("/cart/change.js", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: String(vid), quantity: nextQty }),
-        });
-      }
-      await syncDetailCart();
-    };
+    detailCartRenderer = renderDetailCart;
 
     variantSelect?.addEventListener("change", () => {
       const opt = variantSelect.selectedOptions[0];
@@ -548,32 +737,27 @@
         submitBtn.disabled = !available;
         submitBtn.textContent = available ? "Add to Cart" : "Sold Out";
       }
-      syncDetailCart();
+      // Update immediately from cached cart state (0ms)
+      renderDetailCart();
     });
 
-    detailCartHost?.addEventListener("click", async (event) => {
+    detailCartHost?.addEventListener("click", (event) => {
       const btn = event.target.closest("[data-detail-delta]");
       if (!btn) return;
-      btn.disabled = true;
-      try {
-        await changeDetailQty(Number(btn.getAttribute("data-detail-delta")));
-      } finally {
-        btn.disabled = false;
-      }
+      adjustCartVariant(getVariantId(), Number(btn.getAttribute("data-detail-delta")));
     });
 
     const productForm = productPage.querySelector("[data-product-form]");
-    productForm?.addEventListener("submit", async (event) => {
+    productForm?.addEventListener("submit", (event) => {
       event.preventDefault();
-      if (submitBtn) submitBtn.disabled = true;
-      try {
-        await changeDetailQty(1);
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
-      }
+      adjustCartVariant(getVariantId(), 1);
     });
 
-    syncDetailCart();
+    if (!cartState.loaded) {
+      refreshCart();
+    } else {
+      renderDetailCart();
+    }
   }
 
   // 7. Sample Product Detail Fallback Page (when product is not yet in Shopify Admin)
@@ -713,18 +897,18 @@
         }
         const first = rates[0];
         const ratePaise = Math.round(Number(first.price) * 100);
+        const currentBasePaise = Number(shipBox.getAttribute("data-cart-total") || basePaise);
         if (resultEl) {
           resultEl.textContent = rates
             .map((r) => `${r.name}: ₹${r.price}`)
             .join(" · ");
           resultEl.hidden = false;
         }
+        shipBox.setAttribute("data-ship-rate-applied", "true");
         if (summaryShip) summaryShip.textContent = `${first.name} (₹${first.price})`;
         if (summaryTotal) {
-          const totalInr = ((basePaise + ratePaise) / 100).toFixed(
-            (basePaise + ratePaise) % 100 === 0 ? 0 : 2,
-          );
-          summaryTotal.textContent = `₹${totalInr}`;
+          const totalPaise = currentBasePaise + ratePaise;
+          summaryTotal.textContent = formatMoney(totalPaise);
         }
       } catch {
         if (resultEl) {
@@ -736,4 +920,31 @@
       }
     });
   }
+
+  // 9. Lightweight Link Prefetcher (makes Shop, Cart, Product & Story navigation feel instant)
+  const prefetched = new Set();
+  const prefetchLink = (event) => {
+    const link = event.target.closest("a[href]");
+    if (!link) return;
+    if (link.target && link.target !== "_self") return;
+    const rawHref = link.getAttribute("href");
+    if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("mailto:") || rawHref.startsWith("tel:")) return;
+    try {
+      const url = new URL(link.href, window.location.origin);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      if (url.pathname.startsWith("/cart/change") || url.pathname.startsWith("/cart/add") || url.pathname.startsWith("/checkout")) return;
+      const key = url.pathname + url.search;
+      if (prefetched.has(key)) return;
+      prefetched.add(key);
+      const hint = document.createElement("link");
+      hint.rel = "prefetch";
+      hint.href = url.href;
+      document.head.appendChild(hint);
+    } catch {
+      // Ignore malformed URLs
+    }
+  };
+  document.addEventListener("pointerover", prefetchLink, { passive: true });
+  document.addEventListener("pointerdown", prefetchLink, { passive: true });
 })();

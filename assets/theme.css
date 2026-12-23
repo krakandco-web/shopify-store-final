@@ -1,4 +1,4 @@
-﻿
+
 :root {
   --cream: #fff3e5;
   --brown: #492416;
@@ -1043,7 +1043,7 @@ details p {
   border: 1px solid #ffe5a7;
   box-shadow: none;
   overflow: hidden;
-  animation: stepperPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: stepperPop 0.12s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .snack-card .card-stepper button {
   display: grid;
@@ -1427,8 +1427,8 @@ select {
   opacity: 0;
   transform: translateX(12px);
   transition:
-    opacity 0.45s ease,
-    transform 0.45s ease;
+    opacity 0.22s ease,
+    transform 0.22s ease;
 }
 .hero-slide[data-active="true"] {
   opacity: 1;

@@ -14,10 +14,15 @@
       </div>
     </div>
   {% else %}
-    <form action="{{ routes.cart_url }}" method="post" id="shopify-cart-form">
-      <ul class="cart-items">
+    <form action="{{ routes.cart_url }}" method="post" id="shopify-cart-form" data-cart-page-form>
+      <ul class="cart-items" data-cart-items>
         {% for item in cart.items %}
-          <li>
+          <li
+            data-cart-item
+            data-variant-id="{{ item.variant_id }}"
+            data-line="{{ forloop.index }}"
+            data-unit-price="{{ item.final_price }}"
+          >
             <a href="{{ item.url }}" class="cart-thumb" aria-label="{{ item.product.title | escape }}">
               {% if item.image %}
                 <img
@@ -37,11 +42,21 @@
               </small>
             </div>
             <div class="stepper">
-              <a href="{{ routes.cart_change_url }}?line={{ forloop.index }}&quantity={{ item.quantity | minus: 1 }}" aria-label="Decrease quantity">−</a>
-              <span>{{ item.quantity }}</span>
-              <a href="{{ routes.cart_change_url }}?line={{ forloop.index }}&quantity={{ item.quantity | plus: 1 }}" aria-label="Increase quantity">+</a>
+              <button
+                type="button"
+                data-cart-page-delta="-1"
+                data-variant-id="{{ item.variant_id }}"
+                aria-label="Decrease {{ item.product.title | escape }} quantity"
+              >−</button>
+              <span data-cart-item-qty aria-live="polite">{{ item.quantity }}</span>
+              <button
+                type="button"
+                data-cart-page-delta="1"
+                data-variant-id="{{ item.variant_id }}"
+                aria-label="Increase {{ item.product.title | escape }} quantity"
+              >+</button>
             </div>
-            <strong class="cart-line-total">{{ item.final_line_price | money }}</strong>
+            <strong class="cart-line-total" data-cart-line-total>{{ item.final_line_price | money }}</strong>
           </li>
         {% endfor %}
       </ul>
@@ -65,7 +80,7 @@
       <div class="cart-summary-card">
         <div class="cart-summary-row">
           <span>Subtotal</span>
-          <strong>{{ cart.items_subtotal_price | money }}</strong>
+          <strong data-summary-subtotal>{{ cart.items_subtotal_price | money }}</strong>
         </div>
         {% if cart.total_discount > 0 %}
           <div class="cart-summary-row">
